@@ -1,0 +1,144 @@
+part of 'reader_cubit.dart';
+
+abstract class ReaderState extends Equatable {
+  @override
+  List<Object?> get props => [];
+}
+
+class ReaderInitState extends ReaderState {
+  @override
+  String toString() => 'ReaderInitState()';
+}
+
+class ReaderLoadingInitState extends ReaderState {
+  @override
+  String toString() => 'ReaderLoadingInitState()';
+}
+
+class ReaderDoneInitState extends ReaderState {
+  @override
+  String toString() => 'ReaderDoneInitState()';
+}
+
+class ReaderSetIsScanningState extends ReaderState {
+  final bool isScanning;
+  final DateTime now = DateTime.now();
+  ReaderSetIsScanningState({required this.isScanning});
+
+  @override
+  List<Object?> get props => [isScanning, now];
+
+  @override
+  String toString() => 'ReaderSetIsScanningState(isScanning: $isScanning)';
+}
+
+class ReaderResponseInventoryState extends ReaderState {
+  final List<Tag> tags;
+  final DateTime now = DateTime.now();
+  ReaderResponseInventoryState({required this.tags});
+
+  @override
+  List<Object?> get props => [tags, now];
+
+  @override
+  String toString() => 'ReaderResponseInventoryState(tags: ${tags.length})';
+}
+
+class ReaderReadSettingState extends ReaderState {
+  final int power;
+  final DateTime now = DateTime.now();
+  ReaderReadSettingState({required this.power});
+
+  @override
+  List<Object?> get props => [power, now];
+
+  @override
+  String toString() => 'ReaderReadSettingState(power: $power)';
+}
+
+class ReaderDeviceInfoState extends ReaderState {
+  final int? temperature;
+  final String? model;
+  final String? firmware;
+  final DateTime now = DateTime.now();
+  
+  ReaderDeviceInfoState({
+    this.temperature,
+    this.model,
+    this.firmware,
+  });
+
+  @override
+  List<Object?> get props => [temperature, model, firmware, now];
+
+  @override
+  String toString() => 'ReaderDeviceInfoState(temp: $temperature)';
+}
+
+class ReaderFrequencyRegionState extends ReaderState {
+  final int region;
+  final DateTime now = DateTime.now();
+  
+  ReaderFrequencyRegionState({required this.region});
+
+  @override
+  List<Object?> get props => [region, now];
+
+  @override
+  String toString() => 'ReaderFrequencyRegionState(region: $region)';
+}
+
+class ReaderTagMemoryReadState extends ReaderState {
+  final String data;
+  final DateTime now = DateTime.now();
+  
+  ReaderTagMemoryReadState({required this.data});
+
+  @override
+  List<Object?> get props => [data, now];
+
+  @override
+  String toString() => 'ReaderTagMemoryReadState(data: $data)';
+}
+
+class ReaderTagMemoryWrittenState extends ReaderState {
+  final DateTime now = DateTime.now();
+  
+  @override
+  List<Object?> get props => [now];
+
+  @override
+  String toString() => 'ReaderTagMemoryWrittenState()';
+}
+
+class ReaderTagLockedState extends ReaderState {
+  final DateTime now = DateTime.now();
+  
+  @override
+  List<Object?> get props => [now];
+
+  @override
+  String toString() => 'ReaderTagLockedState()';
+}
+
+class ReaderTagKilledState extends ReaderState {
+  final DateTime now = DateTime.now();
+  
+  @override
+  List<Object?> get props => [now];
+
+  @override
+  String toString() => 'ReaderTagKilledState()';
+}
+
+class ReaderFailedState extends ReaderState {
+  final String message;
+  final DateTime now = DateTime.now();
+  ReaderFailedState({required this.message});
+
+  @override
+  List<Object?> get props => [message, now];
+
+  @override
+  String toString() => 'ReaderFailedState(message: $message)';
+}

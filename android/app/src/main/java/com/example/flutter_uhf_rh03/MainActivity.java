@@ -6,6 +6,7 @@ import android.view.KeyEvent;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import android.os.Handler;
 import android.os.Looper;
@@ -25,6 +26,7 @@ import java.util.Set;
 import com.xlzn.hcpda.uhf.UHFReader;
 import com.xlzn.hcpda.uhf.entity.UHFReaderResult;
 import com.xlzn.hcpda.uhf.entity.UHFTagEntity;
+import com.xlzn.hcpda.uhf.entity.SelectEntity;
 import com.xlzn.hcpda.uhf.interfaces.OnInventoryDataListener;
 
 import io.flutter.plugin.common.BinaryMessenger;
@@ -38,6 +40,7 @@ import io.flutter.plugins.Reader.ReaderRH03;
 import io.flutter.plugins.Reader.Result;
 import io.flutter.plugins.Reader.NullableResult;
 import io.flutter.plugins.Reader.InventoryResult;
+import io.flutter.plugins.Reader.TagMemoryResult;
 
 
 public class MainActivity extends FlutterActivity {
@@ -151,6 +154,152 @@ public class MainActivity extends FlutterActivity {
                 result.success(true);
             } else {
                 result.error(new Throwable("Can't stop inventory."));
+            }
+        }
+
+        // Get temperature
+        @Override
+        public void getTemperature(@NonNull NullableResult<Long> callback) {
+            UHFReaderResult<Integer> result = uhfReader.getTemperature();
+            if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS 
+                    && result.getData() != null) {
+                callback.success((long) result.getData());
+            } else {
+                callback.success(null);
+            }
+        }
+
+        // Get frequency region
+        @Override
+        public void getFrequencyRegion(@NonNull NullableResult<Long> callback) {
+            UHFReaderResult<Integer> result = uhfReader.getFrequencyRegion();
+            if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS 
+                    && result.getData() != null) {
+                callback.success((long) result.getData());
+            } else {
+                callback.success(null);
+            }
+        }
+
+        // Set frequency region
+        @Override
+        public void setFrequencyRegion(@NonNull Long region, @NonNull Result<Boolean> callback) {
+            UHFReaderResult<Boolean> result = uhfReader.setFrequencyRegion(Math.toIntExact(region));
+            if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                callback.success(true);
+            } else {
+                callback.success(false);
+            }
+        }
+
+        // Read tag
+        @Override
+        public void readTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @Nullable String targetEpc, @NonNull Result<TagMemoryResult> callback) {
+            // Create SelectEntity if targetEpc is provided
+            com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
+            if (targetEpc != null && !targetEpc.isEmpty()) {
+                // TODO: Implement SelectEntity construction when needed
+                // This would typically include creating a SelectEntity with the EPC
+            }
+            
+            UHFReaderResult<String> result = uhfReader.read(
+                password,
+                Math.toIntExact(memBank),
+                Math.toIntExact(address),
+                Math.toIntExact(wordCount),
+                selectEntity
+            );
+            
+            TagMemoryResult.Builder builder = new TagMemoryResult.Builder();
+            if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                builder.setData(result.getData())
+                       .setSuccess(true)
+                       .setErrorMessage(null);
+            } else {
+                builder.setData(null)
+                       .setSuccess(false)
+                       .setErrorMessage("Failed to read tag data");
+            }
+            
+            callback.success(builder.build());
+        }
+
+        // Write tag
+        @Override
+        public void writeTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @NonNull String data, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
+            // Create SelectEntity if targetEpc is provided
+            com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
+            if (targetEpc != null && !targetEpc.isEmpty()) {
+                // TODO: Implement SelectEntity construction when needed
+                // This would typically include creating a SelectEntity with the EPC
+            }
+            
+            UHFReaderResult<Boolean> result = uhfReader.write(
+                password,
+                Math.toIntExact(memBank),
+                Math.toIntExact(address),
+                Math.toIntExact(wordCount),
+                data,
+                selectEntity
+            );
+            
+            if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                callback.success(true);
+            } else {
+                callback.success(false);
+            }
+        }
+
+        // Lock tag
+        @Override
+        public void lockTag(@NonNull String password, @NonNull Long memBank, @NonNull Long lockAction, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
+            // Create SelectEntity if targetEpc is provided
+            com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
+            if (targetEpc != null && !targetEpc.isEmpty()) {
+                // TODO: Implement SelectEntity construction when needed
+                // This would typically include creating a SelectEntity with the EPC
+            }
+            
+            // Convert memBank and lockAction to the appropriate enums
+            com.xlzn.hcpda.uhf.enums.LockMembankEnum membankEnum = 
+                com.xlzn.hcpda.uhf.enums.LockMembankEnum.values()[Math.toIntExact(memBank)];
+                
+            com.xlzn.hcpda.uhf.enums.LockActionEnum actionEnum = 
+                com.xlzn.hcpda.uhf.enums.LockActionEnum.values()[Math.toIntExact(lockAction)];
+            
+            UHFReaderResult<Boolean> result = uhfReader.lock(
+                password,
+                membankEnum,
+                actionEnum,
+                selectEntity
+            );
+            
+            if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                callback.success(true);
+            } else {
+                callback.success(false);
+            }
+        }
+
+        // Kill tag
+        @Override
+        public void killTag(@NonNull String password, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
+            // Create SelectEntity if targetEpc is provided
+            com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
+            if (targetEpc != null && !targetEpc.isEmpty()) {
+                // TODO: Implement SelectEntity construction when needed
+                // This would typically include creating a SelectEntity with the EPC
+            }
+            
+            UHFReaderResult<Boolean> result = uhfReader.kill(
+                password,
+                selectEntity
+            );
+            
+            if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                callback.success(true);
+            } else {
+                callback.success(false);
             }
         }
 

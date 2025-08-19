@@ -5,6 +5,7 @@ import 'pages/reader_wrapper.dart';
 import 'pages/inventory_page.dart';
 import 'pages/settings_page.dart';
 import 'cubits/reader_cubit/reader_cubit.dart';
+import 'models/models.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +39,22 @@ class MyApp extends StatelessWidget {
     return BlocProvider(
       create: (context) => ReaderCubit()..init(),
       child: MaterialApp.router(
-        theme: ThemeData(useMaterial3: false),
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.blue,
+            brightness: Brightness.light,
+          ),
+          useMaterial3: true,
+        ),
+        darkTheme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.blue,
+            brightness: Brightness.dark,
+          ),
+          useMaterial3: true,
+        ),
+        themeMode: ThemeMode.system,
         routerConfig: _router,
       ),
     );

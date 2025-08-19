@@ -67,6 +67,32 @@ public class Reader {
   @Retention(CLASS)
   @interface CanIgnoreReturnValue {}
 
+  public enum MemBank {
+    RESERVED(0),
+    EPC(1),
+    TID(2),
+    USER(3);
+
+    final int index;
+
+    MemBank(final int index) {
+      this.index = index;
+    }
+  }
+
+  public enum LockAction {
+    UNLOCK(0),
+    LOCK(1),
+    PERMANENT_LOCK(2),
+    PERMANENT_UNLOCK(3);
+
+    final int index;
+
+    LockAction(final int index) {
+      this.index = index;
+    }
+  }
+
   /** Generated class from Pigeon that represents data sent in messages. */
   public static final class InventoryResult {
     private @Nullable String epc;
@@ -146,6 +172,107 @@ public class Reader {
     }
   }
 
+  /** Generated class from Pigeon that represents data sent in messages. */
+  public static final class TagMemoryResult {
+    private @Nullable String data;
+
+    public @Nullable String getData() {
+      return data;
+    }
+
+    public void setData(@Nullable String setterArg) {
+      this.data = setterArg;
+    }
+
+    private @Nullable Boolean success;
+
+    public @Nullable Boolean getSuccess() {
+      return success;
+    }
+
+    public void setSuccess(@Nullable Boolean setterArg) {
+      this.success = setterArg;
+    }
+
+    private @Nullable String errorMessage;
+
+    public @Nullable String getErrorMessage() {
+      return errorMessage;
+    }
+
+    public void setErrorMessage(@Nullable String setterArg) {
+      this.errorMessage = setterArg;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+      if (this == o) { return true; }
+      if (o == null || getClass() != o.getClass()) { return false; }
+      TagMemoryResult that = (TagMemoryResult) o;
+      return Objects.equals(data, that.data) && Objects.equals(success, that.success) && Objects.equals(errorMessage, that.errorMessage);
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(data, success, errorMessage);
+    }
+
+    public static final class Builder {
+
+      private @Nullable String data;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setData(@Nullable String setterArg) {
+        this.data = setterArg;
+        return this;
+      }
+
+      private @Nullable Boolean success;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setSuccess(@Nullable Boolean setterArg) {
+        this.success = setterArg;
+        return this;
+      }
+
+      private @Nullable String errorMessage;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setErrorMessage(@Nullable String setterArg) {
+        this.errorMessage = setterArg;
+        return this;
+      }
+
+      public @NonNull TagMemoryResult build() {
+        TagMemoryResult pigeonReturn = new TagMemoryResult();
+        pigeonReturn.setData(data);
+        pigeonReturn.setSuccess(success);
+        pigeonReturn.setErrorMessage(errorMessage);
+        return pigeonReturn;
+      }
+    }
+
+    @NonNull
+    ArrayList<Object> toList() {
+      ArrayList<Object> toListResult = new ArrayList<>(3);
+      toListResult.add(data);
+      toListResult.add(success);
+      toListResult.add(errorMessage);
+      return toListResult;
+    }
+
+    static @NonNull TagMemoryResult fromList(@NonNull ArrayList<Object> pigeonVar_list) {
+      TagMemoryResult pigeonResult = new TagMemoryResult();
+      Object data = pigeonVar_list.get(0);
+      pigeonResult.setData((String) data);
+      Object success = pigeonVar_list.get(1);
+      pigeonResult.setSuccess((Boolean) success);
+      Object errorMessage = pigeonVar_list.get(2);
+      pigeonResult.setErrorMessage((String) errorMessage);
+      return pigeonResult;
+    }
+  }
+
   private static class PigeonCodec extends StandardMessageCodec {
     public static final PigeonCodec INSTANCE = new PigeonCodec();
 
@@ -154,8 +281,18 @@ public class Reader {
     @Override
     protected Object readValueOfType(byte type, @NonNull ByteBuffer buffer) {
       switch (type) {
-        case (byte) 129:
+        case (byte) 129: {
+          Object value = readValue(buffer);
+          return value == null ? null : MemBank.values()[((Long) value).intValue()];
+        }
+        case (byte) 130: {
+          Object value = readValue(buffer);
+          return value == null ? null : LockAction.values()[((Long) value).intValue()];
+        }
+        case (byte) 131:
           return InventoryResult.fromList((ArrayList<Object>) readValue(buffer));
+        case (byte) 132:
+          return TagMemoryResult.fromList((ArrayList<Object>) readValue(buffer));
         default:
           return super.readValueOfType(type, buffer);
       }
@@ -163,9 +300,18 @@ public class Reader {
 
     @Override
     protected void writeValue(@NonNull ByteArrayOutputStream stream, Object value) {
-      if (value instanceof InventoryResult) {
+      if (value instanceof MemBank) {
         stream.write(129);
+        writeValue(stream, value == null ? null : ((MemBank) value).index);
+      } else if (value instanceof LockAction) {
+        stream.write(130);
+        writeValue(stream, value == null ? null : ((LockAction) value).index);
+      } else if (value instanceof InventoryResult) {
+        stream.write(131);
         writeValue(stream, ((InventoryResult) value).toList());
+      } else if (value instanceof TagMemoryResult) {
+        stream.write(132);
+        writeValue(stream, ((TagMemoryResult) value).toList());
       } else {
         super.writeValue(stream, value);
       }
@@ -209,6 +355,20 @@ public class Reader {
     void startInventory(@NonNull NullableResult<Boolean> result);
 
     void stopInventory(@NonNull NullableResult<Boolean> result);
+
+    void readTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @Nullable String targetEpc, @NonNull Result<TagMemoryResult> result);
+
+    void writeTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @NonNull String data, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+
+    void lockTag(@NonNull String password, @NonNull Long memBank, @NonNull Long lockAction, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+
+    void killTag(@NonNull String password, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+
+    void getTemperature(@NonNull NullableResult<Long> result);
+
+    void getFrequencyRegion(@NonNull NullableResult<Long> result);
+
+    void setFrequencyRegion(@NonNull Long region, @NonNull Result<Boolean> result);
 
     void dispose(@NonNull Result<Boolean> result);
 
@@ -354,6 +514,218 @@ public class Reader {
                     };
 
                 api.stopInventory(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.readTag" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                String passwordArg = (String) args.get(0);
+                Long memBankArg = (Long) args.get(1);
+                Long addressArg = (Long) args.get(2);
+                Long wordCountArg = (Long) args.get(3);
+                String targetEpcArg = (String) args.get(4);
+                Result<TagMemoryResult> resultCallback =
+                    new Result<TagMemoryResult>() {
+                      public void success(TagMemoryResult result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.readTag(passwordArg, memBankArg, addressArg, wordCountArg, targetEpcArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.writeTag" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                String passwordArg = (String) args.get(0);
+                Long memBankArg = (Long) args.get(1);
+                Long addressArg = (Long) args.get(2);
+                Long wordCountArg = (Long) args.get(3);
+                String dataArg = (String) args.get(4);
+                String targetEpcArg = (String) args.get(5);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.writeTag(passwordArg, memBankArg, addressArg, wordCountArg, dataArg, targetEpcArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.lockTag" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                String passwordArg = (String) args.get(0);
+                Long memBankArg = (Long) args.get(1);
+                Long lockActionArg = (Long) args.get(2);
+                String targetEpcArg = (String) args.get(3);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.lockTag(passwordArg, memBankArg, lockActionArg, targetEpcArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.killTag" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                String passwordArg = (String) args.get(0);
+                String targetEpcArg = (String) args.get(1);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.killTag(passwordArg, targetEpcArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getTemperature" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                NullableResult<Long> resultCallback =
+                    new NullableResult<Long>() {
+                      public void success(Long result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.getTemperature(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getFrequencyRegion" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                NullableResult<Long> resultCallback =
+                    new NullableResult<Long>() {
+                      public void success(Long result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.getFrequencyRegion(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setFrequencyRegion" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Long regionArg = (Long) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setFrequencyRegion(regionArg, resultCallback);
               });
         } else {
           channel.setMessageHandler(null);

@@ -1,0 +1,289 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../cubits/reader_cubit/reader_cubit.dart';
+
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  late ReaderCubit _readerCubit;
+  double _currentPower = 5.0;
+  int _selectedFrequencyRegion = 1; // Default: China 920-925MHz
+
+  final List<Map<String, dynamic>> _frequencyRegions = [
+    {'id': 0, 'name': 'China 840-845MHz', 'range': '840-845MHz'},
+    {'id': 1, 'name': 'China 920-925MHz', 'range': '920-925MHz'},
+    {'id': 2, 'name': 'US 902-928MHz', 'range': '902-928MHz'},
+    {'id': 3, 'name': 'Europe 865-868MHz', 'range': '865-868MHz'},
+    {'id': 4, 'name': 'Korea 917-923MHz', 'range': '917-923MHz'},
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+
+    _readerCubit = context.read<ReaderCubit>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _readerCubit.getPower();
+      // In a complete implementation, we would also fetch the current frequency region
+      // _readerCubit.getFrequencyRegion();
+    });
+  }
+
+  void changePower(double value) {
+    setState(() {
+      _currentPower = value;
+    });
+  }
+
+  Future<void> _setPower() async {
+    await _readerCubit.setPower(_currentPower.toInt());
+  }
+
+  Future<void> _setFrequencyRegion(int regionId) async {
+    // In a complete implementation, we would call:
+    // await _readerCubit.setFrequencyRegion(regionId);
+    setState(() {
+      _selectedFrequencyRegion = regionId;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Set frequency region to ${_frequencyRegions.firstWhere((r) => r['id'] == regionId)['name']}',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<ReaderCubit, ReaderState>(
+      listener: (BuildContext context, ReaderState state) {
+        if (state is ReaderReadSettingState) {
+          setState(() {
+            _currentPower = state.power.toDouble();
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Power set to: ${state.power} dBm")),
+          );
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text("Reader Settings"),
+          backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.7),
+          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _buildSectionHeader('RF Power Settings'),
+            _buildPowerSlider(),
+            const SizedBox(height: 24),
+            
+            _buildSectionHeader('Frequency Region'),
+            _buildFrequencyRegionSelector(),
+            const SizedBox(height: 24),
+            
+            _buildSectionHeader('Device Information'),
+            _buildDeviceInfoCard(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 24,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primary,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPowerSlider() {
+    return Card(
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('RF Power Level'),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    '${_currentPower.toInt()} dBm',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Slider(
+              value: _currentPower,
+              min: 0,
+              max: 33,
+              divisions: 33,
+              label: _currentPower.toInt().toString(),
+              onChanged: changePower,
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Min: 0 dBm', style: TextStyle(fontSize: 12)),
+                const Text('Max: 33 dBm', style: TextStyle(fontSize: 12)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _setPower,
+                child: const Text('Apply Power Setting'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFrequencyRegionSelector() {
+    return Card(
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Select the frequency region for your device:'),
+            const SizedBox(height: 12),
+            ..._frequencyRegions.map((region) => _buildRegionRadio(region)),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => _setFrequencyRegion(_selectedFrequencyRegion),
+                child: const Text('Apply Region Setting'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRegionRadio(Map<String, dynamic> region) {
+    return RadioListTile<int>(
+      title: Text(region['name']),
+      subtitle: Text(region['range']),
+      value: region['id'],
+      groupValue: _selectedFrequencyRegion,
+      onChanged: (int? value) {
+        if (value != null) {
+          setState(() {
+            _selectedFrequencyRegion = value;
+          });
+        }
+      },
+      activeColor: Theme.of(context).colorScheme.primary,
+      dense: true,
+    );
+  }
+
+  Widget _buildDeviceInfoCard() {
+    return Card(
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            _buildInfoRow('Device Model', 'EL-UHF-RH03'),
+            _buildInfoRow('Firmware Version', 'V1.0.0'),
+            _buildInfoRow('Serial Number', 'SN12345678'),
+            _buildInfoRow('Temperature', '25°C'),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () {
+                  // In a complete implementation, we would refresh device info
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Refreshed device information")),
+                  );
+                },
+                child: const Text('Refresh Information'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
+}

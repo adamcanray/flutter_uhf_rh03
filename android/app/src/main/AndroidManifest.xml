@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Permission for audio playback -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="flutter_uhf_rh03"
         android:name="${applicationName}"

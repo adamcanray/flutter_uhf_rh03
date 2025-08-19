@@ -1,0 +1,59 @@
+  // Show dialog with warehouse action options
+  void _showActionsDialog(BuildContext context, List<Tag> tags) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Warehouse Actions'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Select an action for ${tags.length} tags:',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context); // Close the dialog
+                        _showWarehouseActionDialog(context, tags, 'IN');
+                      },
+                      icon: const Icon(Icons.login, color: Colors.green),
+                      label: const Text('Warehouse IN'),
+                      style: ElevatedButton.styleFrom(
+                        foregroundColor: Colors.green,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context); // Close the dialog
+                        _showWarehouseActionDialog(context, tags, 'OUT');
+                      },
+                      icon: const Icon(Icons.logout, color: Colors.orange),
+                      label: const Text('Warehouse OUT'),
+                      style: ElevatedButton.styleFrom(
+                        foregroundColor: Colors.orange,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+          ],
+        );
+      },
+    );
+  }
