@@ -2,10 +2,11 @@ import 'dart:developer';
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:equatable/equatable.dart';
-import '../models/models.dart';
-import '../services/services.dart';
+import '../../models/models.dart';
+import '../../services/services.dart';
+import '../../utils/sound_service.dart';
+import '../../services/settings_storage_service.dart';
 
 part 'reader_state.dart';
 
@@ -82,88 +83,129 @@ class ReaderCubit extends Cubit<ReaderState> {
 
     emit(ReaderLoadingInitState());
 
-    PackageInfo packageInfo = await PackageInfo.fromPlatform();
+    // Set up event channels
+    inventoryEventChannel = const EventChannel('rh03_reader/inventory');
 
-    inventoryEventChannel = EventChannel(
-      '${packageInfo.packageName}/inventory_result',
+    // Listen for inventory events
+    inventoryEventChannel.receiveBroadcastStream().listen(
+      (dynamic event) {
+        if (event == null || event is! Map) {
+          return;
+        }
+
+        final String epc = event['epc'] ?? '';
+        final int rssi = event['rssi'] ?? 0;
+
+        if (epc.isEmpty) {
+          return;
+        }
+
+        final Tag tagTemp = Tag(epc, rssi, count: 1);
+        bool isNewTag = !tags.map((e) => e.epc).toList().contains(tagTemp.epc);
+        _addTag(tagTemp);
+
+        // Play sound for new tags
+        if (isNewTag) {
+          SoundService.getInstance().playBeep();
+        }
+
+        emit(ReaderResponseInventoryState(tags: tags));
+      },
+      onError: (Object error) {
+        log('ReaderCubit() >> inventoryEventChannel >> onError: $error');
+      },
     );
 
-    inventoryEventChannel.receiveBroadcastStream().listen((
-      dynamic inventoryData,
-    ) {
-      log(
-        'ReaderCubit() >> init() >> inventoryEventChannel.receiveBroadcastStream(): $inventoryData',
-      );
-      String epc = inventoryData["epc"];
-      int rssi = inventoryData["rssi"];
+    fireButtonEventChannel = const EventChannel('rh03_reader/fire_button');
 
-      Tag tagTemp = Tag.fromPigeon(InventoryResult(epc: epc, rssi: rssi));
-      _addTag(tagTemp);
+    // Listen for fire button events
+    fireButtonEventChannel.receiveBroadcastStream().listen(
+      (dynamic event) {
+        if (event == null || event is! Map) {
+          return;
+        }
 
-      emit(ReaderResponseInventoryState(tags: tags));
-    });
+        final bool keyDown = event['keyDown'] ?? false;
+        if (keyDown) {
+          // Store timestamp for key down
+          _startTimeFireButton = DateTime.now().millisecondsSinceEpoch;
 
-    fireButtonEventChannel = EventChannel(
-      '${packageInfo.packageName}/fire_button',
+          // Start inventory if not already scanning
+          if (!_isScanning) {
+            toggleInventory();
+          }
+        } else {
+          // Key up - check if it was a short press
+          final int currentTime = DateTime.now().millisecondsSinceEpoch;
+          final duration = currentTime - _startTimeFireButton;
+
+          // If key was pressed less than 500ms, toggle inventory
+          // Otherwise, key was held down, so do nothing on key up
+          if (duration < 500) {
+            toggleInventory();
+          }
+        }
+      },
+      onError: (Object error) {
+        log('ReaderCubit() >> fireButtonEventChannel >> onError: $error');
+      },
     );
-
-    fireButtonEventChannel.receiveBroadcastStream().listen((
-      dynamic fireButtonData,
-    ) {
-      log(
-        'ReaderCubit() >> init() >> fireButtonEventChannel.receiveBroadcastStream(): $fireButtonData',
-      );
-      bool keyDown = fireButtonData["key_down"];
-
-      if (_checkFireButtonPressedUp(keyDown)) {
-        startStopInventory();
-      }
-    });
-
-    try {
-      bool result = await reader.init();
-      if (!result) {
-        emit(ReaderFailedState(message: 'Failed to initialize the reader'));
-        return;
-      }
-      
-      // Initialize device info
-      await getPower();
-      await getTemperature();
-      await getFrequencyRegion();
-      
-    } on PlatformException catch (e) {
-      emit(ReaderFailedState(message: 'Platform error: ${e.message}'));
-      return;
-    }
 
     emit(ReaderDoneInitState());
+
+    // Load settings from storage
+    await initializeFromStorage();
   }
 
-  // Start / stop inventory
-  Future<void> startStopInventory() async {
-    isScanning = !isScanning;
-    log('ReaderCubit() >> startStopInventory() >> isScanning: $isScanning');
+  // Toggle inventory (start/stop)
+  Future<void> toggleInventory() async {
+    log('ReaderCubit() >> toggleInventory() >> current state: $_isScanning');
 
-    final action = isScanning ? reader.startInventory : reader.stopInventory;
-    final failMessage = isScanning
-        ? 'Failed to start inventory'
-        : 'Failed to stop inventory';
-
-    try {
-      final result = await action();
-      if (result != true) {
-        emit(ReaderFailedState(message: failMessage));
-        isScanning = !isScanning; // Revert on failure
+    if (!_isConnected) {
+      try {
+        await connectReader();
+      } catch (e) {
+        emit(ReaderFailedState(message: 'Connection error: $e'));
+        return;
       }
-    } on PlatformException catch (e) {
-      emit(ReaderFailedState(message: 'Platform error: ${e.message}'));
-      isScanning = !isScanning; // Revert on exception
+    }
+
+    if (!_isScanning) {
+      try {
+        bool? result = await reader.startInventory();
+        if (result != true) {
+          emit(ReaderFailedState(message: 'Failed to start inventory'));
+          return;
+        }
+
+        isScanning = true;
+      } catch (e) {
+        emit(ReaderFailedState(message: 'Error starting inventory: $e'));
+      }
+    } else {
+      try {
+        bool? result = await reader.stopInventory();
+        if (result != true) {
+          emit(ReaderFailedState(message: 'Failed to stop inventory'));
+          return;
+        }
+
+        isScanning = false;
+      } catch (e) {
+        emit(ReaderFailedState(message: 'Error stopping inventory: $e'));
+      }
     }
   }
 
-  Future<void> clear() async {
-    tags.clear();
+  // Start / stop inventory - convenience method
+  Future<void> startStopInventory() async {
+    log('ReaderCubit() >> startStopInventory()');
+    await toggleInventory();
+  }
+
+  // Clear the tag list
+  void clearTags() {
+    tags = [];
     emit(ReaderResponseInventoryState(tags: tags));
   }
 

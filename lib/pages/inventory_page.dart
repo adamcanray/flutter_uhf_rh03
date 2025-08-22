@@ -7,6 +7,7 @@ import 'package:open_file/open_file.dart';
 import '../cubits/reader_cubit/reader_cubit.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
+import '../utils/reader_test_helper.dart';
 import '../services/tag_export_service.dart';
 
 class InventoryPage extends StatefulWidget {
@@ -30,6 +31,14 @@ class _InventoryPageState extends State<InventoryPage> {
         backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.7),
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
         actions: [
+          // Test connection button
+          IconButton(
+            icon: const Icon(Icons.build_circle_outlined),
+            tooltip: 'Test reader connection',
+            onPressed: () {
+              ReaderTestHelper.performReaderTest(context, readerCubit);
+            },
+          ),
           // Export button
           IconButton(
             icon: const Icon(Icons.file_download),
@@ -162,7 +171,9 @@ class _InventoryPageState extends State<InventoryPage> {
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
-                    onPressed: isScanning ? null : () => readerCubit.clear(),
+                    onPressed: isScanning
+                        ? null
+                        : () => readerCubit.clearTags(),
                     style: FilledButton.styleFrom(
                       backgroundColor: Theme.of(context).colorScheme.secondary,
                       padding: const EdgeInsets.symmetric(

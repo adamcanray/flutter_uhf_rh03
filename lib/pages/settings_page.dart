@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cubits/reader_cubit/reader_cubit.dart';
+import '../services/settings_storage_service.dart';
 import '../utils/utils.dart';
+import '../utils/toast_service.dart';
 import 'sound_test_page.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -14,20 +16,39 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   late ReaderCubit _readerCubit;
   double _currentPower = 5.0;
-  String _selectedRegion = 'USA（902-928）';
+  String _selectedRegion = 'USA (902-928 MHz)';
   final TextEditingController _actionEndpointController =
       TextEditingController();
   final TextEditingController _actionKeyController = TextEditingController();
   // Sound enabled setting
   bool _isSoundEnabled = true;
+  // Additional reader configuration fields
+  int _selectedFreqRegion = 1; // Default to USA
+  bool _isMoreTagsEnabled = false;
+  bool _isReaderConnected = false;
 
-  final List<String> _availableRegions = [
-    'USA（902-928）',
-    'CN1（920-925）',
-    'EUR（865-867）',
-    'CN2（840-845）',
-    'All（840-960）',
-  ];
+  // New configuration state variables
+  int _currentBaudRate = 115200; // Default baud rate
+  int _currentEpcTidUserMode = 0; // Default EPC/TID/User mode (0 = EPC only)
+
+  // Update to match exactly with strings.xml
+  final Map<int, String> _frequencyRegionMap = {
+    0: 'USA (902-928 MHz)',
+    1: 'CN1 (920-925 MHz)',
+    2: 'EUR (865-867 MHz)',
+    3: 'CN2 (840-845 MHz)',
+    4: 'All (840-960 MHz)',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _readerCubit = context.read<ReaderCubit>();
+
+    // Initialize with saved values
+    _loadSettings();
+    _loadApiSettings();
+  }
 
   @override
   void dispose() {
@@ -36,65 +57,239 @@ class _SettingsPageState extends State<SettingsPage> {
     super.dispose();
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _readerCubit = context.read<ReaderCubit>();
+  void _loadSettings() async {
+    // First get saved settings
+    try {
+      final storageService = await SettingsStorageService.getInstance();
+      final deviceSettings = await storageService.loadDeviceSettings();
 
-    // Initialize sound settings from SoundService
-    _isSoundEnabled = SoundService.getInstance().isEnabled();
+      // Load UI settings to get sound enabled
+      final uiSettings = await storageService.loadUiSettings();
 
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _readerCubit.getPower(),
-    );
+      setState(() {
+        _currentPower = deviceSettings['power'].toDouble();
+        _selectedFreqRegion = deviceSettings['frequencyRegion'];
+        _isMoreTagsEnabled = deviceSettings['isMoreTagsEnabled'];
+        _currentEpcTidUserMode = deviceSettings['epcTidUserMode'];
+        _currentBaudRate = deviceSettings['baudRate'];
+        _isSoundEnabled = uiSettings['isSoundEnabled'] ?? true;
+
+        // Update UI for frequency region
+        if (_frequencyRegionMap.containsKey(_selectedFreqRegion)) {
+          _selectedRegion = _frequencyRegionMap[_selectedFreqRegion]!;
+        }
+      });
+    } catch (e) {
+      debugPrint('Error loading settings: $e');
+    }
   }
 
-  void changePower(double value) {
+  // Set the frequency region
+  Future<void> _setFrequencyRegion(int region) async {
+    final result = await _readerCubit.setFrequencyRegion(region);
+
+    if (result) {
+      setState(() {
+        _selectedFreqRegion = region;
+
+        // Update UI with region name
+        if (_frequencyRegionMap.containsKey(region)) {
+          _selectedRegion = _frequencyRegionMap[region]!;
+        }
+      });
+    }
+  }
+
+  // Set the baud rate
+  Future<void> _setBaudRate(int rate) async {
+    final result = await _readerCubit.setBaudRate(rate);
+
+    if (result) {
+      setState(() {
+        _currentBaudRate = rate;
+      });
+    }
+  }
+
+  // Set the EPC/TID/User mode
+  Future<void> _setEpcTidUserMode(int mode) async {
+    final result = await _readerCubit.setEpcTidUserMode(mode);
+
+    if (result) {
+      setState(() {
+        _currentEpcTidUserMode = mode;
+      });
+    }
+  }
+
+  // Set the more tags flag
+  void _setMoreTags(bool isMoreTag) {
+    _readerCubit.setIsMoreTag(isMoreTag);
+    setState(() {
+      _isMoreTagsEnabled = isMoreTag;
+    });
+  }
+
+  // Update the power slider value
+  void _updatePowerSlider(double value) {
     setState(() {
       _currentPower = value;
     });
   }
 
-  Future<void> _setPower() async {
+  // Apply the power setting to the device
+  Future<void> _applyPower() async {
     await _readerCubit.setPower(_currentPower.toInt());
+  }
+
+  // Load API settings from storage
+  Future<void> _loadApiSettings() async {
+    try {
+      final storageService = await SettingsStorageService.getInstance();
+      final apiSettings = await storageService.loadApiSettings();
+
+      setState(() {
+        _actionEndpointController.text = apiSettings['actionEndpoint'] ?? '';
+        _actionKeyController.text = apiSettings['actionKey'] ?? '';
+      });
+    } catch (e) {
+      debugPrint('Error loading API settings: $e');
+    }
+  }
+
+  // Save API settings to storage
+  Future<void> _saveApiSettings() async {
+    try {
+      final storageService = await SettingsStorageService.getInstance();
+
+      // Validate inputs
+      if (_actionEndpointController.text.isEmpty ||
+          _actionKeyController.text.isEmpty) {
+        ToastService.showError(
+          context,
+          'Please fill in all API settings fields',
+        );
+        return;
+      }
+
+      final success = await storageService.saveApiSettings(
+        actionEndpoint: _actionEndpointController.text,
+        actionKey: _actionKeyController.text,
+      );
+
+      if (success) {
+        ToastService.showSuccess(context, 'API settings saved');
+      } else {
+        ToastService.showError(context, 'Failed to save API settings');
+      }
+    } catch (e) {
+      debugPrint('Error saving API settings: $e');
+      ToastService.showError(context, 'Failed to save API settings');
+    }
+  }
+
+  // Toggle sound setting
+  Future<void> _toggleSound(bool value) async {
+    try {
+      final storageService = await SettingsStorageService.getInstance();
+      // Get current settings first
+      final uiSettings = await storageService.loadUiSettings();
+
+      // Update sound setting while preserving other settings
+      await storageService.saveUiSettings(
+        isSoundEnabled: value,
+        isVibrationEnabled: uiSettings['isVibrationEnabled'] ?? true,
+        isDarkMode: uiSettings['isDarkMode'] ?? false,
+      );
+
+      setState(() {
+        _isSoundEnabled = value;
+      });
+
+      ToastService.showSuccess(
+        context,
+        value ? 'Sound enabled' : 'Sound disabled',
+      );
+    } catch (e) {
+      debugPrint('Error toggling sound: $e');
+      ToastService.showError(context, 'Failed to update sound setting');
+    }
+  }
+
+  // UI helper - build a power indicator widget
+  Widget _buildPowerIndicator(double power) {
+    String powerLevel;
+    Color color;
+
+    if (power < 10) {
+      powerLevel = "Low";
+      color = Colors.green;
+    } else if (power < 20) {
+      powerLevel = "Medium";
+      color = Colors.orange;
+    } else {
+      powerLevel = "High";
+      color = Colors.red;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.2),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: color),
+      ),
+      child: Text(
+        powerLevel,
+        style: TextStyle(color: color, fontWeight: FontWeight.bold),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: BlocListener<ReaderCubit, ReaderState>(
+        listener: (context, state) {
+          if (state is ReaderReadyState) {
+            setState(() {
+              _isReaderConnected = true;
+            });
+          } else if (state is ReaderDisconnectedState) {
+            setState(() {
+              _isReaderConnected = false;
+            });
+          } else if (state is ReaderLoadedSettingsState) {
+            setState(() {
+              _currentPower = state.power.toDouble();
+              _selectedFreqRegion = state.frequencyRegion;
+              _currentEpcTidUserMode = state.epcTidUserMode;
+              _isMoreTagsEnabled = state.isMoreTag;
+              _currentBaudRate = state.baudRate;
 
-    return BlocListener<ReaderCubit, ReaderState>(
-      listener: (BuildContext context, ReaderState state) {
-        if (state is ReaderReadSettingState) {
-          setState(() {
-            _currentPower = state.power.toDouble();
-          });
-          ToastService.showSuccess(context, "Power set to ${state.power} dBm");
-        } else if (state is ReaderFailedState) {
-          ToastService.showError(context, state.message);
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text("Reader Settings"),
-          centerTitle: true,
-          backgroundColor: theme.colorScheme.primary.withOpacity(0.7),
-          foregroundColor: theme.colorScheme.onPrimary,
-        ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+              // Update UI for frequency region
+              if (_frequencyRegionMap.containsKey(_selectedFreqRegion)) {
+                _selectedRegion = _frequencyRegionMap[_selectedFreqRegion]!;
+              }
+            });
+          }
+        },
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildDeviceInfoCard(),
-              const SizedBox(height: 24),
-
-              // Power settings
-              _buildSectionTitle(context, 'Transmit Power'),
+              // Power settings section
+              const Text(
+                'RF Power',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
               Card(
-                margin: const EdgeInsets.only(bottom: 16),
+                elevation: 2,
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -103,651 +298,365 @@ class _SettingsPageState extends State<SettingsPage> {
                         children: [
                           Text(
                             'Current Power: ${_currentPower.round()} dBm',
-                            style: theme.textTheme.titleMedium,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           _buildPowerIndicator(_currentPower),
                         ],
                       ),
-                      const SizedBox(height: 24),
-
-                      // Power slider
+                      const SizedBox(height: 16),
                       Slider(
+                        min: 5,
+                        max: 30,
+                        divisions: 25,
                         value: _currentPower,
-                        min: 0,
-                        max: 33,
-                        divisions: 33,
-                        label: '${_currentPower.round()} dBm',
-                        onChanged: changePower,
+                        onChanged: _updatePowerSlider,
                       ),
-
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
-                          Text('0 dBm'),
-                          Text('16 dBm'),
-                          Text('33 dBm'),
-                        ],
+                        children: [const Text('5 dBm'), const Text('30 dBm')],
                       ),
-
                       const SizedBox(height: 16),
-                      TextButton(
-                        onPressed: _setPower,
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          backgroundColor: theme.colorScheme.primary,
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 12,
-                            horizontal: 24,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.save, size: 18),
-                            SizedBox(width: 8),
-                            Text('Apply Power Setting'),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Higher power provides better read range but consumes more battery.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
-                          fontStyle: FontStyle.italic,
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _isReaderConnected ? _applyPower : null,
+                          child: const Text('Apply Power Setting'),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
+
+              const SizedBox(height: 24),
 
               // Frequency region settings
-              _buildSectionTitle(context, 'Frequency Region'),
+              const Text(
+                'Frequency Region',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
               Card(
-                margin: const EdgeInsets.only(bottom: 16),
+                elevation: 2,
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Selected Region: $_selectedRegion',
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Region dropdown
-                      DropdownButtonFormField<String>(
-                        value: _selectedRegion,
-                        decoration: InputDecoration(
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
+                      DropdownButtonFormField<int>(
+                        decoration: const InputDecoration(
+                          labelText: 'Select Region',
+                          border: OutlineInputBorder(),
                         ),
-                        onChanged: (newValue) {
-                          setState(() {
-                            _selectedRegion = newValue!;
-                          });
-                          // TODO: Implement region change in ReaderCubit
-                        },
-                        items: _availableRegions.map((region) {
-                          return DropdownMenuItem<String>(
-                            value: region,
-                            child: Text(region),
+                        value: _selectedFreqRegion,
+                        items: _frequencyRegionMap.entries.map((entry) {
+                          return DropdownMenuItem<int>(
+                            value: entry.key,
+                            child: Text(entry.value),
                           );
                         }).toList(),
-                      ),
-
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Please select the region that matches your current location to comply with local regulations.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Sound Settings
-              _buildSectionTitle(context, 'Sound Settings'),
-              Card(
-                margin: const EdgeInsets.only(bottom: 16),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Enable Sounds'),
-                          Switch(
-                            value: _isSoundEnabled,
-                            onChanged: (value) {
-                              setState(() {
-                                _isSoundEnabled = value;
-                              });
-                              // Update sound service
-                              if (value) {
-                                SoundService.getInstance().enable();
-                              } else {
-                                SoundService.getInstance().disable();
+                        onChanged: _isReaderConnected
+                            ? (value) {
+                                if (value != null) {
+                                  _setFrequencyRegion(value);
+                                }
                               }
-                              ToastService.showSuccess(
-                                context,
-                                "Sounds ${value ? 'enabled' : 'disabled'}",
-                              );
-                            },
-                          ),
-                        ],
+                            : null,
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'When enabled, the app will play sounds for tag scans, successful operations, and errors.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 16),
-                      OutlinedButton.icon(
-                        onPressed: _isSoundEnabled
-                            ? () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const SoundTestPage(),
-                                  ),
-                                );
-                              }
-                            : null,
-                        icon: const Icon(Icons.volume_up),
-                        label: const Text('Test Sounds'),
+                        'Current: $_selectedRegion',
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontStyle: FontStyle.italic,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
 
-              // Advanced settings
-              _buildSectionTitle(context, 'Advanced Settings'),
-              Card(
-                margin: const EdgeInsets.only(bottom: 16),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.refresh),
-                      title: const Text('Get Reader Temperature'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        // TODO: Implement temperature reading
-                        _showTemperatureDialog(context);
-                      },
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.devices),
-                      title: const Text('Reader Information'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        // TODO: Implement reader info dialog
-                        _showReaderInfoDialog(context);
-                      },
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.volume_up),
-                      title: const Text('Sound Test'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const SoundTestPage(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(height: 24),
 
-              // API Integration
-              _buildSectionTitle(context, 'API Integration'),
+              // EPC/TID/User Mode settings
+              const Text(
+                'EPC/TID/User Mode',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
               Card(
-                margin: const EdgeInsets.only(bottom: 16),
+                elevation: 2,
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Action Endpoint Settings',
-                        style: theme.textTheme.titleMedium,
+                      DropdownButtonFormField<int>(
+                        decoration: const InputDecoration(
+                          labelText: 'Select Mode',
+                          border: OutlineInputBorder(),
+                        ),
+                        value: _currentEpcTidUserMode,
+                        items: const [
+                          DropdownMenuItem<int>(
+                            value: 0,
+                            child: Text('EPC only'),
+                          ),
+                          DropdownMenuItem<int>(
+                            value: 1,
+                            child: Text('EPC + TID'),
+                          ),
+                          DropdownMenuItem<int>(
+                            value: 2,
+                            child: Text('EPC + TID + User'),
+                          ),
+                        ],
+                        onChanged: _isReaderConnected
+                            ? (value) {
+                                if (value != null) {
+                                  _setEpcTidUserMode(value);
+                                }
+                              }
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // Baud Rate settings
+              const Text(
+                'Baud Rate',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 2,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DropdownButtonFormField<int>(
+                        decoration: const InputDecoration(
+                          labelText: 'Select Baud Rate',
+                          border: OutlineInputBorder(),
+                        ),
+                        value: _currentBaudRate,
+                        items: const [
+                          DropdownMenuItem<int>(
+                            value: 9600,
+                            child: Text('9600'),
+                          ),
+                          DropdownMenuItem<int>(
+                            value: 19200,
+                            child: Text('19200'),
+                          ),
+                          DropdownMenuItem<int>(
+                            value: 38400,
+                            child: Text('38400'),
+                          ),
+                          DropdownMenuItem<int>(
+                            value: 57600,
+                            child: Text('57600'),
+                          ),
+                          DropdownMenuItem<int>(
+                            value: 115200,
+                            child: Text('115200'),
+                          ),
+                        ],
+                        onChanged: _isReaderConnected
+                            ? (value) {
+                                if (value != null) {
+                                  _setBaudRate(value);
+                                }
+                              }
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // More Tag Optimization setting
+              const Text(
+                'Performance Settings',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 2,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SwitchListTile(
+                        title: const Text('Optimize for Large Tag Counts'),
+                        subtitle: const Text(
+                          'Enable when scanning 1000+ tags. May affect performance with smaller tag counts.',
+                        ),
+                        value: _isMoreTagsEnabled,
+                        onChanged: _isReaderConnected
+                            ? (value) {
+                                _setMoreTags(value);
+                              }
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // Sound settings
+              const Text(
+                'Application Settings',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 2,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SwitchListTile(
+                        title: const Text('Sound Effects'),
+                        subtitle: const Text(
+                          'Play sound when new tag is detected',
+                        ),
+                        value: _isSoundEnabled,
+                        onChanged: (value) {
+                          _toggleSound(value);
+                        },
+                      ),
+                      const Divider(),
+                      ListTile(
+                        title: const Text('Test Sound'),
+                        subtitle: const Text('Test the sound settings'),
+                        trailing: const Icon(Icons.volume_up),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const SoundTestPage(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // API Configuration settings
+              const Text(
+                'API Configuration',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 2,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextFormField(
+                        controller: _actionEndpointController,
+                        decoration: const InputDecoration(
+                          labelText: 'Action Endpoint URL',
+                          hintText: 'https://example.com/api/action',
+                          border: OutlineInputBorder(),
+                        ),
                       ),
                       const SizedBox(height: 16),
-                      TextField(
-                        controller: _actionEndpointController,
-                        decoration: InputDecoration(
-                          labelText: 'Action Endpoint URL',
-                          hintText: 'https://example.com/api/actions',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          prefixIcon: const Icon(Icons.link),
-                        ),
-                        keyboardType: TextInputType.url,
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
+                      TextFormField(
                         controller: _actionKeyController,
-                        decoration: InputDecoration(
-                          labelText: 'Action Key',
-                          hintText: 'Enter authorization key',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          prefixIcon: const Icon(Icons.key),
+                        decoration: const InputDecoration(
+                          labelText: 'API Key',
+                          hintText: 'Enter your API key',
+                          border: OutlineInputBorder(),
                         ),
                         obscureText: true,
                       ),
                       const SizedBox(height: 16),
                       SizedBox(
                         width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () {
-                            // Save API settings
-                            ToastService.showSuccess(
-                              context,
-                              "API settings saved",
-                            );
-                          },
-                          icon: const Icon(Icons.save),
-                          label: const Text('Save API Settings'),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
+                        child: ElevatedButton(
+                          onPressed: _saveApiSettings,
+                          child: const Text('Save API Settings'),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
+
+              const SizedBox(height: 24),
+
+              // Connection status indicator
+              Card(
+                elevation: 2,
+                color: _isReaderConnected ? Colors.green[50] : Colors.red[50],
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _isReaderConnected ? Icons.check_circle : Icons.error,
+                        color: _isReaderConnected ? Colors.green : Colors.red,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _isReaderConnected
+                                  ? 'Reader Connected'
+                                  : 'Reader Disconnected',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              _isReaderConnected
+                                  ? 'You can change settings'
+                                  : 'Connect the reader to change settings',
+                              style: TextStyle(
+                                color: Colors.grey[700],
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!_isReaderConnected)
+                        ElevatedButton(
+                          onPressed: () {
+                            context.read<ReaderCubit>().connectReader();
+                          },
+                          child: const Text('Connect'),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 32),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildDeviceInfoCard() {
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.nfc,
-                size: 30,
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'EL-UHF-RH03 Reader',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Connected via USB',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium!.copyWith(color: Colors.green),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Firmware: v1.0.0',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionTitle(BuildContext context, String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleMedium!.copyWith(
-          fontWeight: FontWeight.bold,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPowerIndicator(double power) {
-    Color indicatorColor;
-    String label;
-
-    if (power < 10) {
-      indicatorColor = Colors.green;
-      label = 'Low';
-    } else if (power < 20) {
-      indicatorColor = Colors.orange;
-      label = 'Medium';
-    } else {
-      indicatorColor = Colors.red;
-      label = 'High';
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: indicatorColor.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: indicatorColor),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: indicatorColor,
-          fontWeight: FontWeight.bold,
-          fontSize: 12,
-        ),
-      ),
-    );
-  }
-
-  void _showTemperatureDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return FutureBuilder<int?>(
-          future: _readerCubit.getTemperature(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const AlertDialog(
-                title: Text('Reader Temperature'),
-                content: Center(
-                  heightFactor: 2,
-                  child: CircularProgressIndicator(),
-                ),
-              );
-            }
-
-            if (snapshot.hasError) {
-              return AlertDialog(
-                title: const Text('Error'),
-                content: Text('Failed to get temperature: ${snapshot.error}'),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Close'),
-                  ),
-                ],
-              );
-            }
-
-            final temperature = snapshot.data ?? 0;
-            return AlertDialog(
-              title: const Text('Reader Temperature'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: temperature < 40
-                          ? Colors.green.withOpacity(0.1)
-                          : Colors.red.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(100),
-                      border: Border.all(
-                        color: temperature < 40 ? Colors.green : Colors.red,
-                        width: 2,
-                      ),
-                    ),
-                    child: FutureBuilder<int?>(
-                      future: _readerCubit.reader.getTemperature().catchError((
-                        _,
-                      ) {
-                        // If native method fails, return null which will be handled
-                        return null;
-                      }),
-                      builder: (context, snapshot) {
-                        // Show simulated label if native method returns null
-                        final isSimulated = snapshot.data == null;
-
-                        return Text(
-                          '$temperature°C${isSimulated ? " (simulated)" : ""}',
-                          style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
-                            color: temperature < 40 ? Colors.green : Colors.red,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    temperature < 40
-                        ? 'Current reader temperature is normal.'
-                        : 'Warning: Reader temperature is high!',
-                    style: TextStyle(
-                      color: temperature < 40 ? Colors.green : Colors.red,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Additional temperature details
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.outline.withOpacity(0.5),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildTemperatureInfoRow(
-                          'Operating Range',
-                          '0°C to 55°C',
-                        ),
-                        _buildTemperatureInfoRow(
-                          'Optimal Range',
-                          '20°C to 35°C',
-                        ),
-                        _buildTemperatureInfoRow(
-                          'Status',
-                          temperature < 40 ? 'Normal' : 'High',
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Close'),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    // Refresh temperature reading
-                    _showTemperatureDialog(context);
-                  },
-                  child: const Text('Refresh'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildTemperatureInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(value),
-        ],
-      ),
-    );
-  }
-
-  void _showReaderInfoDialog(BuildContext context) {
-    // Get reader info from cubit
-    _readerCubit
-        .getReaderInfo()
-        .then((readerInfo) {
-          showDialog(
-            context: context,
-            builder: (context) {
-              return AlertDialog(
-                title: const Text('Reader Information'),
-                content: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      InfoRow(label: 'Model', value: readerInfo.model),
-                      InfoRow(
-                        label: 'Serial Number',
-                        value: readerInfo.serialNumber,
-                      ),
-                      InfoRow(
-                        label: 'Firmware Version',
-                        value: readerInfo.firmwareVersion,
-                      ),
-                      InfoRow(label: 'Protocol', value: readerInfo.protocol),
-                      InfoRow(
-                        label: 'Frequency Range',
-                        value: readerInfo.frequencyRange,
-                      ),
-                      InfoRow(label: 'Max Power', value: readerInfo.maxPower),
-                      InfoRow(
-                        label: 'Current Power',
-                        value: readerInfo.currentPower,
-                      ),
-                      InfoRow(
-                        label: 'Temperature',
-                        value: readerInfo.temperature,
-                      ),
-                      InfoRow(label: 'Interface', value: readerInfo.interface),
-                      InfoRow(
-                        label: 'API Version',
-                        value: readerInfo.apiVersion,
-                      ),
-                      InfoRow(
-                        label: 'App Version',
-                        value: readerInfo.appVersion,
-                      ),
-                      InfoRow(
-                        label: 'Status',
-                        value: readerInfo.connected
-                            ? 'Connected'
-                            : 'Disconnected',
-                      ),
-                    ],
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Close'),
-                  ),
-                ],
-              );
-            },
-          );
-        })
-        .catchError((error) {
-          // Show error dialog if getReaderInfo fails
-          showDialog(
-            context: context,
-            builder: (context) {
-              return AlertDialog(
-                title: const Text('Error'),
-                content: Text('Failed to get reader information: $error'),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Close'),
-                  ),
-                ],
-              );
-            },
-          );
-        });
-  }
-
-  // Note: Export and Action functionality has been moved to the main inventory page
-  // and is now accessible via the action buttons there.
-}
-
-class InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const InfoRow({super.key, required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              '$label:',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-          Expanded(child: Text(value)),
-        ],
       ),
     );
   }

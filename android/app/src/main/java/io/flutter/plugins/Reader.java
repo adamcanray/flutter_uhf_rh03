@@ -356,13 +356,13 @@ public class Reader {
 
     void stopInventory(@NonNull NullableResult<Boolean> result);
 
-    void readTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @Nullable String targetEpc, @NonNull Result<TagMemoryResult> result);
+    void read(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @Nullable String targetEpc, @NonNull Result<TagMemoryResult> result);
 
-    void writeTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @NonNull String data, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+    void write(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @NonNull String data, @Nullable String targetEpc, @NonNull Result<Boolean> result);
 
-    void lockTag(@NonNull String password, @NonNull Long memBank, @NonNull Long lockAction, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+    void lock(@NonNull String password, @NonNull Long memBank, @NonNull Long lockAction, @Nullable String targetEpc, @NonNull Result<Boolean> result);
 
-    void killTag(@NonNull String password, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+    void kill(@NonNull String password, @Nullable String targetEpc, @NonNull Result<Boolean> result);
 
     void getTemperature(@NonNull NullableResult<Long> result);
 
@@ -370,7 +370,13 @@ public class Reader {
 
     void setFrequencyRegion(@NonNull Long region, @NonNull Result<Boolean> result);
 
+    void connect(@NonNull Result<Boolean> result);
+
+    void disconnect(@NonNull Result<Boolean> result);
+
     void dispose(@NonNull Result<Boolean> result);
+
+    void setIsMoreTag(@NonNull Boolean isMoreTag, @NonNull Result<Boolean> result);
 
     /** The codec used by ReaderRH03. */
     static @NonNull MessageCodec<Object> getCodec() {
@@ -522,7 +528,7 @@ public class Reader {
       {
         BasicMessageChannel<Object> channel =
             new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.readTag" + messageChannelSuffix, getCodec());
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.read" + messageChannelSuffix, getCodec());
         if (api != null) {
           channel.setMessageHandler(
               (message, reply) -> {
@@ -546,7 +552,7 @@ public class Reader {
                       }
                     };
 
-                api.readTag(passwordArg, memBankArg, addressArg, wordCountArg, targetEpcArg, resultCallback);
+                api.read(passwordArg, memBankArg, addressArg, wordCountArg, targetEpcArg, resultCallback);
               });
         } else {
           channel.setMessageHandler(null);
@@ -555,7 +561,7 @@ public class Reader {
       {
         BasicMessageChannel<Object> channel =
             new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.writeTag" + messageChannelSuffix, getCodec());
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.write" + messageChannelSuffix, getCodec());
         if (api != null) {
           channel.setMessageHandler(
               (message, reply) -> {
@@ -580,7 +586,7 @@ public class Reader {
                       }
                     };
 
-                api.writeTag(passwordArg, memBankArg, addressArg, wordCountArg, dataArg, targetEpcArg, resultCallback);
+                api.write(passwordArg, memBankArg, addressArg, wordCountArg, dataArg, targetEpcArg, resultCallback);
               });
         } else {
           channel.setMessageHandler(null);
@@ -589,7 +595,7 @@ public class Reader {
       {
         BasicMessageChannel<Object> channel =
             new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.lockTag" + messageChannelSuffix, getCodec());
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.lock" + messageChannelSuffix, getCodec());
         if (api != null) {
           channel.setMessageHandler(
               (message, reply) -> {
@@ -612,7 +618,7 @@ public class Reader {
                       }
                     };
 
-                api.lockTag(passwordArg, memBankArg, lockActionArg, targetEpcArg, resultCallback);
+                api.lock(passwordArg, memBankArg, lockActionArg, targetEpcArg, resultCallback);
               });
         } else {
           channel.setMessageHandler(null);
@@ -621,7 +627,7 @@ public class Reader {
       {
         BasicMessageChannel<Object> channel =
             new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.killTag" + messageChannelSuffix, getCodec());
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.kill" + messageChannelSuffix, getCodec());
         if (api != null) {
           channel.setMessageHandler(
               (message, reply) -> {
@@ -642,7 +648,7 @@ public class Reader {
                       }
                     };
 
-                api.killTag(passwordArg, targetEpcArg, resultCallback);
+                api.kill(passwordArg, targetEpcArg, resultCallback);
               });
         } else {
           channel.setMessageHandler(null);
@@ -734,6 +740,60 @@ public class Reader {
       {
         BasicMessageChannel<Object> channel =
             new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.connect" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.connect(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.disconnect" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.disconnect(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
                 binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.dispose" + messageChannelSuffix, getCodec());
         if (api != null) {
           channel.setMessageHandler(
@@ -753,6 +813,35 @@ public class Reader {
                     };
 
                 api.dispose(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setIsMoreTag" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Boolean isMoreTagArg = (Boolean) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setIsMoreTag(isMoreTagArg, resultCallback);
               });
         } else {
           channel.setMessageHandler(null);

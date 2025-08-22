@@ -322,8 +322,8 @@ class ReaderRH03 {
     }
   }
 
-  Future<TagMemoryResult> readTag(String password, int memBank, int address, int wordCount, String? targetEpc) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.readTag$pigeonVar_messageChannelSuffix';
+  Future<TagMemoryResult> read(String password, int memBank, int address, int wordCount, String? targetEpc) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.read$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -350,8 +350,8 @@ class ReaderRH03 {
     }
   }
 
-  Future<bool> writeTag(String password, int memBank, int address, int wordCount, String data, String? targetEpc) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.writeTag$pigeonVar_messageChannelSuffix';
+  Future<bool> write(String password, int memBank, int address, int wordCount, String data, String? targetEpc) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.write$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -378,8 +378,8 @@ class ReaderRH03 {
     }
   }
 
-  Future<bool> lockTag(String password, int memBank, int lockAction, String? targetEpc) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.lockTag$pigeonVar_messageChannelSuffix';
+  Future<bool> lock(String password, int memBank, int lockAction, String? targetEpc) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.lock$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -406,8 +406,8 @@ class ReaderRH03 {
     }
   }
 
-  Future<bool> killTag(String password, String? targetEpc) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.killTag$pigeonVar_messageChannelSuffix';
+  Future<bool> kill(String password, String? targetEpc) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.kill$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -508,6 +508,62 @@ class ReaderRH03 {
     }
   }
 
+  Future<bool> connect() async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.connect$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_sendFuture as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else if (pigeonVar_replyList[0] == null) {
+      throw PlatformException(
+        code: 'null-error',
+        message: 'Host platform returned null value for non-null return value.',
+      );
+    } else {
+      return (pigeonVar_replyList[0] as bool?)!;
+    }
+  }
+
+  Future<bool> disconnect() async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.disconnect$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_sendFuture as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else if (pigeonVar_replyList[0] == null) {
+      throw PlatformException(
+        code: 'null-error',
+        message: 'Host platform returned null value for non-null return value.',
+      );
+    } else {
+      return (pigeonVar_replyList[0] as bool?)!;
+    }
+  }
+
   Future<bool> dispose() async {
     final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.dispose$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -516,6 +572,34 @@ class ReaderRH03 {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_sendFuture as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else if (pigeonVar_replyList[0] == null) {
+      throw PlatformException(
+        code: 'null-error',
+        message: 'Host platform returned null value for non-null return value.',
+      );
+    } else {
+      return (pigeonVar_replyList[0] as bool?)!;
+    }
+  }
+
+  Future<bool> setIsMoreTag(bool isMoreTag) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setIsMoreTag$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[isMoreTag]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {

@@ -20,6 +20,16 @@ class ReaderDoneInitState extends ReaderState {
   String toString() => 'ReaderDoneInitState()';
 }
 
+class ReaderReadyState extends ReaderState {
+  final DateTime now = DateTime.now();
+
+  @override
+  List<Object?> get props => [now];
+
+  @override
+  String toString() => 'ReaderReadyState()';
+}
+
 class ReaderLoadingState extends ReaderState {
   final String message;
   final DateTime now = DateTime.now();
@@ -36,6 +46,7 @@ class ReaderLoadingState extends ReaderState {
 class ReaderSetIsScanningState extends ReaderState {
   final bool isScanning;
   final DateTime now = DateTime.now();
+
   ReaderSetIsScanningState({required this.isScanning});
 
   @override
@@ -43,6 +54,38 @@ class ReaderSetIsScanningState extends ReaderState {
 
   @override
   String toString() => 'ReaderSetIsScanningState(isScanning: $isScanning)';
+}
+
+class ReaderLoadedSettingsState extends ReaderState {
+  final int power;
+  final bool isMoreTag;
+  final int frequencyRegion;
+  final int epcTidUserMode;
+  final int baudRate;
+  final DateTime now = DateTime.now();
+
+  ReaderLoadedSettingsState({
+    required this.power,
+    required this.isMoreTag,
+    required this.frequencyRegion,
+    required this.epcTidUserMode,
+    required this.baudRate,
+  });
+
+  @override
+  List<Object?> get props => [
+    power,
+    isMoreTag,
+    frequencyRegion,
+    epcTidUserMode,
+    baudRate,
+    now,
+  ];
+
+  @override
+  String toString() =>
+      'ReaderLoadedSettingsState(power: $power, isMoreTag: $isMoreTag, '
+      'frequencyRegion: $frequencyRegion, epcTidUserMode: $epcTidUserMode, baudRate: $baudRate)';
 }
 
 class ReaderResponseInventoryState extends ReaderState {
@@ -222,4 +265,43 @@ class ReaderInfoState extends ReaderState {
 
   @override
   String toString() => 'ReaderInfoState(model: $model, connected: $connected)';
+}
+
+class ReaderWorkModeState extends ReaderState {
+  final int mode;
+  final DateTime now = DateTime.now();
+
+  ReaderWorkModeState({required this.mode});
+
+  @override
+  List<Object?> get props => [mode, now];
+
+  @override
+  String toString() => 'ReaderWorkModeState(mode: $mode)';
+}
+
+class ReaderBaudRateState extends ReaderState {
+  final int rate;
+  final DateTime now = DateTime.now();
+
+  ReaderBaudRateState({required this.rate});
+
+  @override
+  List<Object?> get props => [rate, now];
+
+  @override
+  String toString() => 'ReaderBaudRateState(rate: $rate)';
+}
+
+class ReaderEpcTidUserModeState extends ReaderState {
+  final int mode;
+  final DateTime now = DateTime.now();
+
+  ReaderEpcTidUserModeState({required this.mode});
+
+  @override
+  List<Object?> get props => [mode, now];
+
+  @override
+  String toString() => 'ReaderEpcTidUserModeState(mode: $mode)';
 }

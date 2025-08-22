@@ -35,6 +35,7 @@ import io.flutter.plugin.common.EventChannel.EventSink;
 import io.flutter.plugin.common.EventChannel.StreamHandler;
 import io.flutter.embedding.android.FlutterActivity;
 import io.flutter.embedding.engine.FlutterEngine;
+import io.flutter.plugins.GeneratedPluginRegistrant;
 
 import io.flutter.plugins.Reader.ReaderRH03;
 import io.flutter.plugins.Reader.Result;
@@ -48,6 +49,7 @@ public class MainActivity extends FlutterActivity {
     private static UHFReader uhfReader = new UHFReader();
 
     private BinaryMessenger messenger;
+    private ReaderRH03Plugin readerPlugin;
 
     private EventChannel inventoryEventChannel;
     private EventSink inventoryEventSink;
@@ -55,47 +57,80 @@ public class MainActivity extends FlutterActivity {
     private EventChannel fireButtonEventChannel;
     private EventSink fireButtonEventSink;
 
-    private static final Set<Integer> VALID_KEYS = new HashSet<>(Arrays.asList(0, 11, 293, 290, 287, 286));
+    // Include additional hardware keys that could be the trigger button
+    // Now including standard scan keys used by most devices
+    private static final Set<Integer> VALID_KEYS = new HashSet<>(Arrays.asList(
+            // Default device function keys and scan keys
+            KeyEvent.KEYCODE_F1, KeyEvent.KEYCODE_F2, KeyEvent.KEYCODE_F3, KeyEvent.KEYCODE_F4,
+            KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN,
+            KeyEvent.KEYCODE_BUTTON_1, KeyEvent.KEYCODE_BUTTON_2, KeyEvent.KEYCODE_BUTTON_3,
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
+            // Common scan/trigger keys on handheld devices
+            KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_R2,
+            // Specific device key codes
+            0, 11, 27, 66, 111, 139, 280, 287, 288, 289, 290, 291, 293, 294, 303, 304, 305, 577, 578
+    ));
 
     @Override
     public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
         super.configureFlutterEngine(flutterEngine);
         Log.d(TAG, "configureFlutterEngine");
+        
+        // Register all plugins
+        GeneratedPluginRegistrant.registerWith(flutterEngine);
 
         String packageName = getApplicationContext().getPackageName();
         messenger = flutterEngine.getDartExecutor().getBinaryMessenger();
 
+        // Create and manually register our plugin since it's not in GeneratedPluginRegistrant
+        readerPlugin = new ReaderRH03Plugin();
+        readerPlugin.onAttachedToEngine(flutterEngine.getDartExecutor().getBinaryMessenger(), packageName);
+
         // Set up Pigeon-generated Reader
         ReaderRH03.setUp(messenger, new ReaderRH03Handler());
 
-        uhfReader.setOnInventoryDataListener(new InventoryListener());
-
+        // Get the event channels from the plugin package
         inventoryEventChannel = new EventChannel(messenger, packageName + "/inventory_result");
         inventoryEventChannel.setStreamHandler(inventoryStreamHandler);
 
         // Set up EventChannel for fire button
         fireButtonEventChannel = new EventChannel(messenger, packageName + "/fire_button");
         fireButtonEventChannel.setStreamHandler(fireButtonStreamHandler);
+        
+        // Set up UHF Reader inventory listener
+        uhfReader.setOnInventoryDataListener(new InventoryListener());
     }
 
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
+        Log.d(TAG, "onKeyUp: keyCode=" + keyCode + ", repeat=" + event.getRepeatCount() + ", isValid=" + VALID_KEYS.contains(keyCode));
         if (event.getRepeatCount() == 0 && VALID_KEYS.contains(keyCode)) {
             Map<String, Object> keyData = new HashMap<>();
             keyData.put("key_code", keyCode);
             keyData.put("key_down", false);
-            fireButtonEventSink.success(keyData);
+            if (fireButtonEventSink != null) {
+                fireButtonEventSink.success(keyData);
+                Log.d(TAG, "Fire button UP event sent: " + keyCode);
+            } else {
+                Log.e(TAG, "Fire button event sink is null!");
+            }
         }
         return super.onKeyUp(keyCode, event);
     }
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        Log.d(TAG, "onKeyDown: keyCode=" + keyCode + ", repeat=" + event.getRepeatCount() + ", isValid=" + VALID_KEYS.contains(keyCode));
         if (event.getRepeatCount() == 0 && VALID_KEYS.contains(keyCode)) {
             Map<String, Object> keyData = new HashMap<>();
             keyData.put("key_code", keyCode);
             keyData.put("key_down", true);
-            fireButtonEventSink.success(keyData);
+            if (fireButtonEventSink != null) {
+                fireButtonEventSink.success(keyData);
+                Log.d(TAG, "Fire button DOWN event sent: " + keyCode);
+            } else {
+                Log.e(TAG, "Fire button event sink is null!");
+            }
         }
         return super.onKeyDown(keyCode, event);
     }
@@ -194,7 +229,7 @@ public class MainActivity extends FlutterActivity {
 
         // Read tag
         @Override
-        public void readTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @Nullable String targetEpc, @NonNull Result<TagMemoryResult> callback) {
+        public void read(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @Nullable String targetEpc, @NonNull Result<TagMemoryResult> callback) {
             // Create SelectEntity if targetEpc is provided
             com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
             if (targetEpc != null && !targetEpc.isEmpty()) {
@@ -226,7 +261,7 @@ public class MainActivity extends FlutterActivity {
 
         // Write tag
         @Override
-        public void writeTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @NonNull String data, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
+        public void write(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @NonNull String data, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
             // Create SelectEntity if targetEpc is provided
             com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
             if (targetEpc != null && !targetEpc.isEmpty()) {
@@ -252,7 +287,7 @@ public class MainActivity extends FlutterActivity {
 
         // Lock tag
         @Override
-        public void lockTag(@NonNull String password, @NonNull Long memBank, @NonNull Long lockAction, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
+        public void lock(@NonNull String password, @NonNull Long memBank, @NonNull Long lockAction, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
             // Create SelectEntity if targetEpc is provided
             com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
             if (targetEpc != null && !targetEpc.isEmpty()) {
@@ -283,7 +318,7 @@ public class MainActivity extends FlutterActivity {
 
         // Kill tag
         @Override
-        public void killTag(@NonNull String password, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
+        public void kill(@NonNull String password, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
             // Create SelectEntity if targetEpc is provided
             com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
             if (targetEpc != null && !targetEpc.isEmpty()) {
@@ -305,9 +340,53 @@ public class MainActivity extends FlutterActivity {
 
         // Dispose, close the library variable
         @Override
-        public void dispose(Result<Boolean> callback) {
+        public void dispose(@NonNull Result<Boolean> callback) {
             uhfReader.disConnect();
             callback.success(true);
+        }
+        
+        // Implementation of setIsMoreTag method for large tag count optimization
+        @Override
+        public void setIsMoreTag(@NonNull Boolean isMoreTag, @NonNull Result<Boolean> callback) {
+            try {
+                // Call the native method to set the optimization flag
+                uhfReader.setIsMoreTag(isMoreTag);
+                callback.success(true);
+            } catch (Exception e) {
+                Log.e(TAG, "Error setting isMoreTag: " + e.getMessage(), e);
+                callback.success(false);
+            }
+        }
+
+        // Implementation of connect method
+        @Override
+        public void connect(Result<Boolean> callback) {
+            try {
+                // Connect to the UHF reader device
+                UHFReaderResult<Boolean> result = uhfReader.connect();
+                if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                    callback.success(true);
+                } else {
+                    Log.e(TAG, "Error connecting to reader: " + result.getResultCode());
+                    callback.success(false);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Exception connecting to reader: " + e.getMessage(), e);
+                callback.success(false);
+            }
+        }
+
+        // Implementation of disconnect method
+        @Override
+        public void disconnect(Result<Boolean> callback) {
+            try {
+                // Disconnect from the UHF reader device
+                uhfReader.disConnect();
+                callback.success(true);
+            } catch (Exception e) {
+                Log.e(TAG, "Error disconnecting from reader: " + e.getMessage(), e);
+                callback.success(false);
+            }
         }
     }
 

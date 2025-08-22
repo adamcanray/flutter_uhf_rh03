@@ -1,34 +1,34 @@
 import 'dart:developer';
 import 'dart:async';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:equatable/equatable.dart';
 import '../../models/models.dart';
-import '../../services/services.dart';
 import '../../utils/sound_service.dart';
-import '../../utils/toast_service.dart';
+import '../../services/settings_storage_service.dart';
+import '../../services/reader_rh03.dart';
 
 part 'reader_state.dart';
 
 class ReaderCubit extends Cubit<ReaderState> {
   ReaderCubit() : super(ReaderInitState());
 
-  // EventChannel for listen inventory result
+  // EventChannel for inventory results
   late EventChannel inventoryEventChannel;
 
-  // EventChannel for listen fire button clicked
+  // EventChannel for fire button events
   late EventChannel fireButtonEventChannel;
 
-  // Variable for save key up is smaller then 500 miliseconds
+  // Variable for tracking fire button timing
   int _startTimeFireButton = DateTime.now().millisecondsSinceEpoch;
-  bool _keyUpFireButton = true;
 
+  // Reader instance
   final ReaderRH03 reader = ReaderRH03();
 
+  // Tag storage
   List<Tag> tags = [];
 
+  // Scanning state
   bool _isScanning = false;
   bool get isScanning => _isScanning;
   set isScanning(bool value) {
@@ -36,14 +36,113 @@ class ReaderCubit extends Cubit<ReaderState> {
     emit(ReaderSetIsScanningState(isScanning: _isScanning));
   }
 
+  // Power setting
   int _power = 25;
   int get power => _power;
   set power(int value) {
     _power = value;
   }
 
+  // More tag optimization flag
+  bool _isMoreTag =
+      false; // Flag for optimization with large tag counts (>1000)
+  bool get isMoreTag => _isMoreTag;
+  set isMoreTag(bool value) {
+    _isMoreTag = value;
+  }
+
+  // Connection state
+  bool _isConnected = false;
+  bool get isConnected => _isConnected;
+
+  // Reader version
   String _readerVersion = "Unknown";
   String get readerVersion => _readerVersion;
+
+  // Initialize the cubit
+  Future<void> init() async {
+    log('ReaderCubit() >> init()');
+
+    emit(ReaderLoadingInitState());
+
+    // Set up event channels
+    inventoryEventChannel = const EventChannel(
+      'com.example.flutter_uhf_rh03/inventory_result',
+    );
+
+    // Listen for inventory events
+    inventoryEventChannel.receiveBroadcastStream().listen(
+      (dynamic event) {
+        if (event == null || event is! Map) {
+          return;
+        }
+
+        final String epc = event['epc'] ?? '';
+        final int rssi = event['rssi'] ?? 0;
+
+        if (epc.isEmpty) {
+          return;
+        }
+
+        final Tag tagTemp = Tag(epc, rssi, count: 1);
+        bool isNewTag = !tags.map((e) => e.epc).toList().contains(tagTemp.epc);
+        _addTag(tagTemp);
+
+        // Play sound for new tags
+        if (isNewTag) {
+          SoundService.getInstance().playBeep();
+        }
+
+        emit(ReaderResponseInventoryState(tags: tags));
+      },
+      onError: (Object error) {
+        log('ReaderCubit() >> inventoryEventChannel >> onError: $error');
+      },
+    );
+
+    // Set up fire button event channel
+    fireButtonEventChannel = const EventChannel(
+      'com.example.flutter_uhf_rh03/fire_button',
+    );
+
+    // Listen for fire button events
+    fireButtonEventChannel.receiveBroadcastStream().listen(
+      (dynamic event) {
+        if (event == null || event is! Map) {
+          return;
+        }
+
+        final bool keyDown = event['keyDown'] ?? false;
+        if (keyDown) {
+          // Store timestamp for key down
+          _startTimeFireButton = DateTime.now().millisecondsSinceEpoch;
+
+          // Start inventory if not already scanning
+          if (!_isScanning) {
+            toggleInventory();
+          }
+        } else {
+          // Key up - check if it was a short press
+          final int currentTime = DateTime.now().millisecondsSinceEpoch;
+          final duration = currentTime - _startTimeFireButton;
+
+          // If key was pressed less than 500ms, toggle inventory
+          // Otherwise, key was held down, so do nothing on key up
+          if (duration < 500) {
+            toggleInventory();
+          }
+        }
+      },
+      onError: (Object error) {
+        log('ReaderCubit() >> fireButtonEventChannel >> onError: $error');
+      },
+    );
+
+    emit(ReaderDoneInitState());
+
+    // Load settings from storage
+    await initializeFromStorage();
+  }
 
   // Add tag, if contains same EPC: count +1
   void _addTag(Tag paramTag) {
@@ -58,504 +157,545 @@ class ReaderCubit extends Cubit<ReaderState> {
     tags.sort((a, b) => b.rssi.compareTo(a.rssi));
   }
 
-  // Dispose
-  Future<void> dispose() async {
-    log('ReaderCubit() >> dispose()');
+  // Toggle inventory (start/stop)
+  Future<void> toggleInventory() async {
+    log('ReaderCubit() >> toggleInventory() >> current state: $_isScanning');
 
-    await reader.dispose();
-  }
-
-  // Check fire button state
-  bool _checkFireButtonPressedUp(bool keyDown) {
-    final currentTime = DateTime.now().millisecondsSinceEpoch;
-
-    if (keyDown) {
-      if (_keyUpFireButton && currentTime - _startTimeFireButton > 500) {
-        _keyUpFireButton = false;
-      }
-      _startTimeFireButton = currentTime;
-    } else {
-      _keyUpFireButton = true;
-    }
-    return _keyUpFireButton;
-  }
-
-  Future<void> init() async {
-    log('ReaderCubit() >> init()');
-
-    emit(ReaderLoadingInitState());
-
-    PackageInfo packageInfo = await PackageInfo.fromPlatform();
-
-    inventoryEventChannel = EventChannel(
-      '${packageInfo.packageName}/inventory_result',
-    );
-
-    inventoryEventChannel.receiveBroadcastStream().listen((
-      dynamic inventoryData,
-    ) {
-      log(
-        'ReaderCubit() >> init() >> inventoryEventChannel.receiveBroadcastStream(): $inventoryData',
-      );
-      String epc = inventoryData["epc"];
-      int rssi = inventoryData["rssi"];
-
-      Tag tagTemp = Tag.fromPigeon(InventoryResult(epc: epc, rssi: rssi));
-      bool isNewTag = !tags.map((e) => e.epc).toList().contains(tagTemp.epc);
-      _addTag(tagTemp);
-
-      // Play beep sound for scanned tags - play for all tags or only new ones
-      if (isNewTag) {
-        // Only beep for new tags
-        SoundService.getInstance().playBeep();
-      }
-
-      emit(ReaderResponseInventoryState(tags: tags));
-    });
-
-    fireButtonEventChannel = EventChannel(
-      '${packageInfo.packageName}/fire_button',
-    );
-
-    fireButtonEventChannel.receiveBroadcastStream().listen((
-      dynamic fireButtonData,
-    ) {
-      log(
-        'ReaderCubit() >> init() >> fireButtonEventChannel.receiveBroadcastStream(): $fireButtonData',
-      );
-      bool keyDown = fireButtonData["key_down"];
-
-      if (_checkFireButtonPressedUp(keyDown)) {
-        startStopInventory();
-      }
-    });
-
-    try {
-      bool result = await reader.init();
-      if (!result) {
-        emit(ReaderFailedState(message: 'Failed init'));
-      }
-      if (result) {
-        await getPower();
-      }
-    } on PlatformException catch (e) {
-      emit(ReaderFailedState(message: e.toString()));
-      return;
-    }
-
-    emit(ReaderDoneInitState());
-  }
-
-  // Start / stop inventory
-  Future<void> startStopInventory() async {
-    // Immediately update UI state first for better responsiveness
-    final bool wasScanning = _isScanning;
-    isScanning = !wasScanning;
-    log('ReaderCubit() >> startStopInventory() >> isScanning: $isScanning');
-
-    try {
-      if (wasScanning) {
-        // Play sound for stopping
-        SoundService.getInstance().playSuccess();
-
-        // Stopping
-        final result = await reader.stopInventory();
-        if (result != true) {
-          emit(ReaderFailedState(message: 'Failed to stop inventory'));
-          isScanning = true; // Revert on failure
-          SoundService.getInstance().playError();
+    if (!_isConnected) {
+      try {
+        bool connected = await ensureConnected();
+        if (!connected) {
+          // ensureConnected already emits an error state if connection fails
+          return;
         }
-      } else {
-        // Play sound for starting
-        SoundService.getInstance().playSuccess();
+      } catch (e) {
+        emit(ReaderFailedState(message: 'Connection error: $e'));
+        return;
+      }
+    }
 
-        // Starting
-        final result = await reader.startInventory();
+    if (!_isScanning) {
+      try {
+        bool? result = await reader.startInventory();
         if (result != true) {
           emit(ReaderFailedState(message: 'Failed to start inventory'));
-          isScanning = false; // Revert on failure
-          SoundService.getInstance().playError();
+          return;
         }
+
+        isScanning = true;
+      } catch (e) {
+        emit(ReaderFailedState(message: 'Error starting inventory: $e'));
       }
-    } on PlatformException catch (e) {
-      emit(ReaderFailedState(message: e.toString()));
-      isScanning = wasScanning; // Revert on exception
-      SoundService.getInstance().playError();
+    } else {
+      try {
+        bool? result = await reader.stopInventory();
+        if (result != true) {
+          emit(ReaderFailedState(message: 'Failed to stop inventory'));
+          return;
+        }
+
+        isScanning = false;
+      } catch (e) {
+        emit(ReaderFailedState(message: 'Error stopping inventory: $e'));
+      }
     }
   }
 
-  Future<void> clear() async {
-    tags.clear();
-    SoundService.getInstance().playSuccess();
+  // Clear the tag list
+  void clearTags() {
+    tags = [];
     emit(ReaderResponseInventoryState(tags: tags));
   }
 
-  // Get reader power
-  Future<int> getPower() async {
-    int? responseReaderPower = await reader.getPower();
-    if (responseReaderPower != null) {
-      _power = responseReaderPower;
-      emit(ReaderReadSettingState(power: responseReaderPower));
-      return responseReaderPower;
-    } else {
-      emit(ReaderFailedState(message: 'Failed get reader power'));
-      return _power; // Return cached power on error
-    }
-  }
+  // Connect to the reader
+  Future<bool> connectReader() async {
+    log('ReaderCubit() >> connectReader()');
 
-  // Set reader power
-  Future<void> setPower(int power) async {
-    log('ReaderCubit() >> setPower() >> power: $power');
-    if (power < 0 || power > 33) {
-      emit(ReaderFailedState(message: 'Power must be between 0 and 33'));
-      SoundService.getInstance().playError();
-      return;
+    if (_isConnected) {
+      log('ReaderCubit() >> connectReader() >> Already connected');
+      return true;
     }
-    late bool result;
+
+    emit(ReaderLoadingState(message: 'Connecting to reader...'));
+
     try {
-      result = await reader.setPower(power);
-    } on Exception catch (e) {
-      emit(ReaderFailedState(message: e.toString()));
-      SoundService.getInstance().playError();
-      return;
-    }
+      bool result = await reader.connect();
+      if (!result) {
+        log('ReaderCubit() >> connectReader() >> Connect returned false');
+        // Don't emit state here to allow retries in ensureConnected
+        return false;
+      }
 
-    if (result) {
-      _power = power;
-      emit(ReaderReadSettingState(power: power));
-      SoundService.getInstance().playSuccess();
-    } else {
-      emit(ReaderFailedState(message: 'Failed set reader power'));
-      SoundService.getInstance().playError();
-    }
-  }
-
-  // Simulate reading a tag's memory - this will be implemented in future
-  Future<void> readTag(
-    BuildContext context,
-    String epc,
-    String password,
-    int memBank,
-    int address,
-    int wordCount,
-  ) async {
-    emit(ReaderLoadingState(message: 'Reading tag...'));
-
-    // This is just a mock implementation since the Pigeon API is not yet implemented
-    // In a future update, this would be replaced with actual API calls
-    await Future.delayed(const Duration(seconds: 1));
-
-    if (epc.isNotEmpty) {
-      emit(
-        ReaderTagReadSuccessState(data: 'MOCK DATA: ${epc.substring(0, 4)}'),
-      );
-      SoundService.getInstance().playSuccess();
-      ToastService.showSuccess(context, 'Tag read successfully');
-    } else {
-      emit(ReaderFailedState(message: 'Failed to read tag: No EPC provided'));
-      SoundService.getInstance().playError();
-      ToastService.showError(context, 'Failed to read tag: No EPC provided');
-    }
-  }
-
-  // Simulate writing to a tag - this will be implemented in future
-  Future<void> writeTag(
-    String epc,
-    String password,
-    int memBank,
-    int address,
-    int wordCount,
-    String data,
-  ) async {
-    emit(ReaderLoadingState(message: 'Writing tag...'));
-
-    // This is just a mock implementation since the Pigeon API is not yet implemented
-    await Future.delayed(const Duration(seconds: 1));
-
-    if (epc.isNotEmpty && data.isNotEmpty) {
-      emit(ReaderTagWriteSuccessState());
-      SoundService.getInstance().playSuccess();
-    } else {
-      emit(
-        ReaderFailedState(message: 'Failed to write tag: Missing EPC or data'),
-      );
-      SoundService.getInstance().playError();
-    }
-  }
-
-  // Simulate locking a tag - this will be implemented in future
-  Future<void> lockTag(
-    String epc,
-    String password,
-    int memBank,
-    int lockAction,
-  ) async {
-    emit(ReaderLoadingState(message: 'Locking tag...'));
-
-    // This is just a mock implementation since the Pigeon API is not yet implemented
-    await Future.delayed(const Duration(seconds: 1));
-
-    if (epc.isNotEmpty && password.isNotEmpty) {
-      emit(ReaderTagLockSuccessState());
-      SoundService.getInstance().playSuccess();
-    } else {
-      emit(
-        ReaderFailedState(
-          message: 'Failed to lock tag: Missing EPC or password',
-        ),
-      );
-      SoundService.getInstance().playError();
-    }
-  }
-
-  // Simulate killing a tag - this will be implemented in future
-  Future<void> killTag(String epc, String password) async {
-    emit(ReaderLoadingState(message: 'Killing tag...'));
-
-    // This is just a mock implementation since the Pigeon API is not yet implemented
-    await Future.delayed(const Duration(seconds: 2));
-
-    if (epc.isNotEmpty && password.isNotEmpty) {
-      emit(ReaderTagKillSuccessState());
-      SoundService.getInstance().playSuccess();
-    } else {
-      emit(
-        ReaderFailedState(
-          message: 'Failed to kill tag: Missing EPC or password',
-        ),
-      );
-      SoundService.getInstance().playError();
-    }
-  }
-
-  // Get reader temperature
-  Future<int?> getTemperature() async {
-    try {
-      // Try to call the actual reader API method
-      try {
-        final temperature = await reader.getTemperature();
-        if (temperature != null) {
+      // Set more tag optimization if needed
+      if (_isMoreTag) {
+        try {
+          bool result = await reader.setIsMoreTag(_isMoreTag);
+          if (!result) {
+            log('ReaderCubit() >> connectReader() >> Failed to set isMoreTag');
+          } else {
+            log(
+              'ReaderCubit() >> connectReader() >> Set isMoreTag=$_isMoreTag on reader',
+            );
+          }
+        } catch (e) {
           log(
-            'ReaderCubit() >> getTemperature() >> Temperature: $temperature°C',
+            'ReaderCubit() >> connectReader() >> Error setting isMoreTag: $e',
           );
-          emit(ReaderTemperatureState(temperature: temperature));
-          return temperature;
         }
-      } catch (e) {
-        log(
-          'ReaderCubit() >> getTemperature() >> Native method not available: $e',
-        );
-        // Fall back to simulation if native method fails
       }
 
-      // Fall back to simulated temperature
-      int baseTemp = 23;
-      final hour = DateTime.now().hour;
-      if (hour >= 11 && hour <= 18) {
-        baseTemp += 2;
-      }
-      final random = DateTime.now().millisecondsSinceEpoch % 5;
-      final opHeat = isScanning ? 4 : 0;
-      final powerHeat = (_power > 20) ? 2 : 0;
-      int temperature = baseTemp + random + opHeat + powerHeat;
+      _isConnected = true;
 
-      log(
-        'ReaderCubit() >> getTemperature() >> Simulated temperature: $temperature°C',
-      );
-      emit(ReaderTemperatureState(temperature: temperature));
-      return temperature;
-    } on PlatformException catch (e) {
-      emit(
-        ReaderFailedState(message: 'Failed to get temperature: ${e.message}'),
-      );
-      return null;
+      // Apply saved settings to device
+      await applySettingsToDevice();
+
+      // Emit ready state
+      emit(ReaderReadyState());
+
+      return true;
     } catch (e) {
-      emit(ReaderFailedState(message: 'Failed to get temperature: $e'));
-      return null;
-    }
-  }
-
-  // Dispose the RFID reader
-  Future<void> disconnect() async {
-    try {
-      if (isScanning) {
-        await startStopInventory();
-      }
-
-      log('ReaderCubit() >> disconnect()');
-      final result = await reader.dispose();
-
-      if (result) {
-        emit(ReaderDisconnectedState());
+      if (e is PlatformException) {
+        emit(ReaderFailedState(message: 'Connection error: ${e.message}'));
       } else {
-        emit(ReaderFailedState(message: 'Failed to disconnect from reader'));
+        emit(ReaderFailedState(message: 'Connection error: $e'));
       }
-    } catch (e) {
-      emit(ReaderFailedState(message: 'Error disconnecting from reader: $e'));
+      return false;
     }
   }
 
-  // Get the current frequency region
+  // Methods for handling settings
+  Future<void> setIsMoreTag(bool value) async {
+    log('ReaderCubit() >> setIsMoreTag() >> isMoreTag: $value');
+
+    // Store the setting locally
+    _isMoreTag = value;
+
+    // Apply to device if connected or try to connect
+    if (!_isConnected) {
+      bool connected = await ensureConnected();
+      if (!connected) {
+        log('ReaderCubit() >> setIsMoreTag() >> Could not connect to reader');
+        emitSettingsState(); // Still emit the state change with updated local value
+        return;
+      }
+    }
+
+    try {
+      bool result = await reader.setIsMoreTag(value);
+      log('ReaderCubit() >> setIsMoreTag() >> result: $result');
+    } catch (e) {
+      log('ReaderCubit() >> setIsMoreTag() >> Error: $e');
+    }
+
+    // Emit state change
+    emitSettingsState();
+  }
+
+  // Method to emit settings state
+  void emitSettingsState([ReaderLoadedSettingsState? state]) async {
+    if (state != null) {
+      emit(state);
+      return;
+    }
+
+    // Create from current values
+    int frequencyRegion = 0;
+    int epcTidUserMode = 0;
+
+    try {
+      if (_isConnected) {
+        frequencyRegion = await getFrequencyRegion() ?? 0;
+        epcTidUserMode = await getEpcTidUserMode() ?? 0;
+      }
+    } catch (e) {
+      log('ReaderCubit() >> emitSettingsState() >> Error getting values: $e');
+    }
+
+    emit(
+      ReaderLoadedSettingsState(
+        power: _power,
+        isMoreTag: _isMoreTag,
+        frequencyRegion: frequencyRegion,
+        epcTidUserMode: epcTidUserMode,
+        baudRate: 115200,
+      ),
+    );
+  }
+
+  // Methods to get settings from device
   Future<int?> getFrequencyRegion() async {
     try {
-      // Try to call the actual reader API method
-      try {
-        final region = await reader.getFrequencyRegion();
-        if (region != null) {
-          log('ReaderCubit() >> getFrequencyRegion() >> Region: $region');
-          return region;
-        }
-      } catch (e) {
-        log(
-          'ReaderCubit() >> getFrequencyRegion() >> Native method not available: $e',
-        );
-        // Fall back to default if native method fails
-      }
-
-      // Return default region (US)
-      return 2;
-    } on PlatformException catch (e) {
-      emit(
-        ReaderFailedState(
-          message: 'Failed to get frequency region: ${e.message}',
-        ),
-      );
-      return null;
+      if (!_isConnected) return null;
+      return await reader.getFrequencyRegion();
     } catch (e) {
-      emit(ReaderFailedState(message: 'Failed to get frequency region: $e'));
+      log('ReaderCubit() >> getFrequencyRegion() >> Error: $e');
       return null;
     }
   }
 
-  // Set the frequency region
+  Future<int?> getEpcTidUserMode() async {
+    try {
+      if (!_isConnected) return null;
+      return await reader.getEpcTidUserMode();
+    } catch (e) {
+      log('ReaderCubit() >> getEpcTidUserMode() >> Error: $e');
+      return null;
+    }
+  }
+
+  Future<int?> getBaudRate() async {
+    try {
+      if (!_isConnected) return null;
+      return await reader.getBaudRate();
+    } catch (e) {
+      log('ReaderCubit() >> getBaudRate() >> Error: $e');
+      return null;
+    }
+  }
+
+  Future<int?> getPower() async {
+    try {
+      if (!_isConnected) return null;
+      return await reader.getPower();
+    } catch (e) {
+      log('ReaderCubit() >> getPower() >> Error: $e');
+      return null;
+    }
+  }
+
+  Future<int?> getTemperature() async {
+    try {
+      if (!_isConnected) return null;
+      return await reader.getTemperature();
+    } catch (e) {
+      log('ReaderCubit() >> getTemperature() >> Error: $e');
+      return null;
+    }
+  }
+
+  // Methods to set settings on device
+  Future<bool> setPower(int power) async {
+    try {
+      // Ensure reader is connected before setting power
+      if (!_isConnected) {
+        bool connected = await ensureConnected();
+        if (!connected) return false;
+      }
+
+      _power = power;
+      bool result = await reader.setPower(power);
+      if (result) {
+        await saveSettingsToStorage();
+        emitSettingsState();
+      }
+      return result;
+    } catch (e) {
+      log('ReaderCubit() >> setPower() >> Error: $e');
+      return false;
+    }
+  }
+
   Future<bool> setFrequencyRegion(int region) async {
     try {
-      // Try to call the actual reader API method
-      try {
-        final result = await reader.setFrequencyRegion(region);
-        log('ReaderCubit() >> setFrequencyRegion() >> Result: $result');
-
-        if (result) {
-          emit(ReaderSuccessState(message: 'Frequency region set to $region'));
-          return true;
-        } else {
-          emit(ReaderFailedState(message: 'Failed to set frequency region'));
-          return false;
-        }
-      } catch (e) {
-        log(
-          'ReaderCubit() >> setFrequencyRegion() >> Native method not available: $e',
-        );
-        // Simulate success since we can't actually set it
-        emit(
-          ReaderSuccessState(
-            message: 'Frequency region set to $region (simulated)',
-          ),
-        );
-        return true;
+      // Ensure reader is connected before setting frequency region
+      if (!_isConnected) {
+        bool connected = await ensureConnected();
+        if (!connected) return false;
       }
-    } on PlatformException catch (e) {
-      emit(
-        ReaderFailedState(
-          message: 'Failed to set frequency region: ${e.message}',
-        ),
-      );
-      return false;
+
+      bool result = await reader.setFrequencyRegion(region);
+      if (result) {
+        await saveSettingsToStorage();
+        emitSettingsState();
+      }
+      return result;
     } catch (e) {
-      emit(ReaderFailedState(message: 'Failed to set frequency region: $e'));
+      log('ReaderCubit() >> setFrequencyRegion() >> Error: $e');
       return false;
     }
   }
 
-  // Convert region code to human-readable frequency range
-  String getFrequencyRangeString(int? region) {
-    switch (region) {
-      case 1:
-        return 'China (920-925 MHz)';
-      case 2:
-        return 'US (902-928 MHz)';
-      case 3:
-        return 'Europe (865-868 MHz)';
-      case 4:
-        return 'Korea (917-923.5 MHz)';
-      case 6:
-        return 'UK (865-868 MHz)';
-      case 7:
-        return 'Japan (916.8-920.8 MHz)';
-      default:
-        return '840-960 MHz (Default)';
+  Future<bool> setEpcTidUserMode(int mode) async {
+    try {
+      // Ensure reader is connected before setting EPC/TID/User mode
+      if (!_isConnected) {
+        bool connected = await ensureConnected();
+        if (!connected) return false;
+      }
+
+      bool result = await reader.setEpcTidUserMode(mode);
+      if (result) {
+        await saveSettingsToStorage();
+        emitSettingsState();
+      }
+      return result;
+    } catch (e) {
+      log('ReaderCubit() >> setEpcTidUserMode() >> Error: $e');
+      return false;
+    }
+  }
+
+  Future<bool> setBaudRate(int rate) async {
+    try {
+      // Ensure reader is connected before setting baud rate
+      if (!_isConnected) {
+        bool connected = await ensureConnected();
+        if (!connected) return false;
+      }
+
+      bool result = await reader.setBaudRate(rate);
+      if (result) {
+        await saveSettingsToStorage();
+        emitSettingsState();
+      }
+      return result;
+    } catch (e) {
+      log('ReaderCubit() >> setBaudRate() >> Error: $e');
+      return false;
     }
   }
 
   // Get reader information
-  Future<ReaderInfoState> getReaderInfo() async {
+  Future<Map<String, dynamic>> getReaderInfo() async {
     try {
-      // Get app version using package_info_plus
-      final packageInfo = await PackageInfo.fromPlatform();
-      final appVersion = packageInfo.version;
-
-      // Get current power setting
-      final power = await getPower();
-
-      // Get reader temperature
-      bool temperatureSimulated = false;
-      int? temperature;
-
-      try {
-        temperature = await reader.getTemperature();
-        if (temperature == null) {
-          temperatureSimulated = true;
-          temperature = await getTemperature();
-        }
-      } catch (e) {
-        temperatureSimulated = true;
-        temperature = await getTemperature();
+      if (!_isConnected) {
+        return {
+          'connected': false,
+          'version': 'Not connected',
+          'temperature': 0,
+        };
       }
 
-      // Get frequency region
-      bool regionSimulated = false;
-      int? region;
+      final temp = await getTemperature() ?? 0;
 
-      try {
-        region = await reader.getFrequencyRegion();
-        if (region == null) {
-          regionSimulated = true;
-          region = await getFrequencyRegion();
-        }
-      } catch (e) {
-        regionSimulated = true;
-        region = await getFrequencyRegion();
-      }
-
-      // Create reader info state
-      final readerInfo = ReaderInfoState(
-        model: 'EL-UHF-RH03',
-        serialNumber:
-            'RH0312345678', // This would come from the reader if API supported it
-        firmwareVersion:
-            '1.0.0', // This would come from the reader if API supported it
-        protocol: 'EPC Gen2 (ISO 18000-6C)',
-        frequencyRange:
-            getFrequencyRangeString(region) +
-            (regionSimulated ? ' (simulated)' : ''),
-        maxPower: '33 dBm',
-        currentPower: '$power dBm',
-        temperature:
-            '$temperature°C' + (temperatureSimulated ? ' (simulated)' : ''),
-        interface: 'USB HID',
-        apiVersion: '2.4',
-        appVersion: appVersion,
-        connected: true,
-      );
-
-      emit(readerInfo);
-      return readerInfo;
+      return {
+        'connected': true,
+        'version': _readerVersion,
+        'temperature': temp,
+      };
     } catch (e) {
-      final errorState = ReaderFailedState(
-        message: 'Error getting reader info: $e',
-      );
-      emit(errorState);
-      throw Exception(errorState.message);
+      log('ReaderCubit() >> getReaderInfo() >> Error: $e');
+      return {
+        'connected': _isConnected,
+        'version': _readerVersion,
+        'temperature': 0,
+        'error': e.toString(),
+      };
     }
+  }
+
+  // Persistence methods that need to access Cubit methods
+  Future<void> initializeFromStorage() async {
+    try {
+      final storageService = await SettingsStorageService.getInstance();
+      final deviceSettings = await storageService.loadDeviceSettings();
+
+      // Set the cached values, but don't apply them yet
+      // These will be used as fallbacks if device values can't be read
+      _power = deviceSettings['power'];
+      _isMoreTag = deviceSettings['isMoreTagsEnabled'];
+
+      // Only emit once with the loaded settings
+      emit(
+        ReaderLoadedSettingsState(
+          power: _power,
+          isMoreTag: _isMoreTag,
+          frequencyRegion: deviceSettings['frequencyRegion'],
+          epcTidUserMode: deviceSettings['epcTidUserMode'],
+          baudRate: deviceSettings['baudRate'],
+        ),
+      );
+
+      // Log successful initialization
+      log(
+        'ReaderCubit >> Initialized from storage with settings: $deviceSettings',
+      );
+    } catch (e) {
+      log('ReaderCubit >> Error initializing from storage: $e');
+    }
+  }
+
+  /// Save current device settings to storage
+  Future<void> saveSettingsToStorage() async {
+    try {
+      final storageService = await SettingsStorageService.getInstance();
+
+      // Get current frequency region - use 0 as fallback
+      final frequencyRegion = await getFrequencyRegion() ?? 0;
+
+      // Get current EPC/TID/User mode - use 0 as fallback
+      final epcTidUserMode = await getEpcTidUserMode() ?? 0;
+
+      // Save all settings
+      await storageService.saveDeviceSettings(
+        power: _power,
+        frequencyRegion: frequencyRegion,
+        isMoreTagsEnabled: _isMoreTag,
+        epcTidUserMode: epcTidUserMode,
+        baudRate: 115200, // Fixed baudrate for now
+      );
+
+      log('ReaderCubit >> Saved settings to storage');
+    } catch (e) {
+      log('ReaderCubit >> Error saving settings to storage: $e');
+    }
+  }
+
+  /// Apply saved settings to the device
+  /// Use this when connecting to ensure device has our saved settings
+  Future<void> applySettingsToDevice() async {
+    try {
+      if (!_isConnected) {
+        log('ReaderCubit >> Cannot apply settings, device not connected');
+        return;
+      }
+
+      final storageService = await SettingsStorageService.getInstance();
+      final deviceSettings = await storageService.loadDeviceSettings();
+
+      // Apply power setting
+      final powerSuccess = await setPower(deviceSettings['power']);
+
+      // Apply frequency region
+      final regionSuccess = await setFrequencyRegion(
+        deviceSettings['frequencyRegion'],
+      );
+
+      // Apply EPC/TID/User mode
+      final modeSuccess = await setEpcTidUserMode(
+        deviceSettings['epcTidUserMode'],
+      );
+
+      log(
+        'ReaderCubit >> Applied settings to device - Power: $powerSuccess, Region: $regionSuccess, Mode: $modeSuccess',
+      );
+    } catch (e) {
+      log('ReaderCubit >> Error applying settings to device: $e');
+    }
+  }
+
+  // Disconnect from the reader
+  Future<bool> disconnectReader() async {
+    log('ReaderCubit() >> disconnectReader()');
+
+    if (!_isConnected) {
+      log(
+        'ReaderCubit() >> disconnectReader() >> Not connected, nothing to disconnect',
+      );
+      return true;
+    }
+
+    // Stop inventory if it's running before disconnecting
+    if (_isScanning) {
+      try {
+        await reader.stopInventory();
+        _isScanning = false;
+      } catch (e) {
+        log(
+          'ReaderCubit() >> disconnectReader() >> Error stopping inventory: $e',
+        );
+        // Continue with disconnect even if stopping inventory fails
+      }
+    }
+
+    try {
+      bool result = await reader.disconnect();
+      if (result) {
+        _isConnected = false;
+        emit(ReaderDisconnectedState());
+        return true;
+      } else {
+        emit(ReaderFailedState(message: 'Failed to disconnect from reader'));
+        return false;
+      }
+    } catch (e) {
+      log('ReaderCubit() >> disconnectReader() >> Error: $e');
+      emit(ReaderFailedState(message: 'Error disconnecting from reader: $e'));
+      return false;
+    }
+  }
+
+  /// Ensures that the reader is connected
+  /// Returns true if connected successfully or already connected
+  /// Returns false if connection failed
+  Future<bool> ensureConnected() async {
+    log('ReaderCubit() >> ensureConnected()');
+
+    if (_isConnected) {
+      log('ReaderCubit() >> ensureConnected() >> Already connected');
+      return true;
+    }
+
+    // Try multiple connection attempts
+    for (int attempt = 1; attempt <= 3; attempt++) {
+      log(
+        'ReaderCubit() >> ensureConnected() >> Connection attempt $attempt/3',
+      );
+      bool connected = await connectReader();
+      if (connected) {
+        log(
+          'ReaderCubit() >> ensureConnected() >> Successfully connected on attempt $attempt',
+        );
+        return true;
+      }
+
+      // If not the final attempt, wait a bit before trying again
+      if (attempt < 3) {
+        log(
+          'ReaderCubit() >> ensureConnected() >> Connection failed, retrying in 500ms...',
+        );
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
+    }
+
+    log('ReaderCubit() >> ensureConnected() >> All connection attempts failed');
+    emit(
+      ReaderFailedState(
+        message: 'Failed to connect to reader after multiple attempts',
+      ),
+    );
+    return false;
+  }
+
+  /// Toggles the inventory state (start/stop) - Convenience method
+  /// Used by the UI to start/stop inventory with a single method
+  Future<void> startStopInventory() async {
+    log('ReaderCubit() >> startStopInventory()');
+    await toggleInventory();
+  }
+
+  // Dispose of resources
+  Future<void> dispose() async {
+    log('ReaderCubit() >> dispose()');
+
+    // Make sure to stop any ongoing inventory operation
+    if (_isScanning) {
+      try {
+        await reader.stopInventory();
+      } catch (e) {
+        log('Error stopping inventory during dispose: $e');
+      }
+      _isScanning = false;
+    }
+
+    // Disconnect from the reader
+    if (_isConnected) {
+      try {
+        await disconnectReader();
+      } catch (e) {
+        log('Error during reader disconnect: $e');
+      }
+    }
+
+    // Note: we don't call super.close() here to avoid closing the Cubit
+    // This allows the Cubit to be reused later if needed
+  }
+
+  // Override close to properly clean up resources when the Cubit is closed
+  @override
+  Future<void> close() async {
+    log('ReaderCubit() >> close()');
+    await dispose();
+    return super.close();
   }
 }

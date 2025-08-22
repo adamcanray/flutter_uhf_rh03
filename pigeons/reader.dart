@@ -45,7 +45,7 @@ abstract class ReaderRH03 {
   bool? stopInventory();
 
   @async
-  TagMemoryResult readTag(
+  TagMemoryResult read(
     String password,
     int memBank,
     int address,
@@ -54,7 +54,7 @@ abstract class ReaderRH03 {
   );
 
   @async
-  bool writeTag(
+  bool write(
     String password,
     int memBank,
     int address,
@@ -64,10 +64,10 @@ abstract class ReaderRH03 {
   );
 
   @async
-  bool lockTag(String password, int memBank, int lockAction, String? targetEpc);
+  bool lock(String password, int memBank, int lockAction, String? targetEpc);
 
   @async
-  bool killTag(String password, String? targetEpc);
+  bool kill(String password, String? targetEpc);
 
   @async
   int? getTemperature();
@@ -79,5 +79,15 @@ abstract class ReaderRH03 {
   bool setFrequencyRegion(int region);
 
   @async
+  bool connect();
+
+  @async
+  bool disconnect();
+
+  @async
   bool dispose();
+
+  // Add new method for optimizing for large tag counts (Usage Note #4)
+  @async
+  bool setIsMoreTag(bool isMoreTag);
 }
