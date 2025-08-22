@@ -45,6 +45,9 @@ abstract class ReaderRH03 {
   bool? stopInventory();
 
   @async
+  bool setIsMoreTag(bool moreTag);
+
+  @async
   TagMemoryResult readTag(
     String password,
     int memBank,

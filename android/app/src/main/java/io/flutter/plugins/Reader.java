@@ -356,6 +356,8 @@ public class Reader {
 
     void stopInventory(@NonNull NullableResult<Boolean> result);
 
+    void setIsMoreTag(@NonNull Boolean moreTag, @NonNull Result<Boolean> result);
+
     void readTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @Nullable String targetEpc, @NonNull Result<TagMemoryResult> result);
 
     void writeTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @NonNull String data, @Nullable String targetEpc, @NonNull Result<Boolean> result);
@@ -514,6 +516,35 @@ public class Reader {
                     };
 
                 api.stopInventory(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setIsMoreTag" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Boolean moreTagArg = (Boolean) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setIsMoreTag(moreTagArg, resultCallback);
               });
         } else {
           channel.setMessageHandler(null);

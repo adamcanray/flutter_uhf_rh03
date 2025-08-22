@@ -1,7 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import '../services/services.dart';
-
 class Tag implements Equatable {
   final String epc;
   final int rssi;
@@ -59,7 +57,8 @@ class Tag implements Equatable {
     );
   }
 
-  static Tag fromPigeon(InventoryResult inventoryResult) {
-    return Tag(inventoryResult.epc!, inventoryResult.rssi!);
+  // Create a Tag from a Map with epc and rssi fields
+  static Tag fromMap(Map<String, dynamic> map) {
+    return Tag(map['epc'] as String, map['rssi'] as int);
   }
 }

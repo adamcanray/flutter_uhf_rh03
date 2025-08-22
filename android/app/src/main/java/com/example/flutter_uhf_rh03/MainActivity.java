@@ -68,6 +68,7 @@ public class MainActivity extends FlutterActivity {
         // Set up Pigeon-generated Reader
         ReaderRH03.setUp(messenger, new ReaderRH03Handler());
 
+        // Set up inventory listener (Point 2 from Usage Notes)
         uhfReader.setOnInventoryDataListener(new InventoryListener());
 
         inventoryEventChannel = new EventChannel(messenger, packageName + "/inventory_result");
@@ -76,6 +77,15 @@ public class MainActivity extends FlutterActivity {
         // Set up EventChannel for fire button
         fireButtonEventChannel = new EventChannel(messenger, packageName + "/fire_button");
         fireButtonEventChannel.setStreamHandler(fireButtonStreamHandler);
+    }
+    
+    @Override
+    protected void onDestroy() {
+        // Ensure we disconnect from the reader when the activity is destroyed (Point 3 from Usage Notes)
+        if (uhfReader != null) {
+            uhfReader.disConnect();
+        }
+        super.onDestroy();
     }
 
     @Override
@@ -115,6 +125,10 @@ public class MainActivity extends FlutterActivity {
                 return;
             }
 
+            // Set isMoreTag to true for better performance (Point 4 from Usage Notes)
+            uhfReader.setIsMoreTag(true);
+            
+            // Set target to A→B for dynamic inventory (usually better)
             uhfReader.setDynamicTarget(0);
             callback.success(true);
         }
@@ -156,6 +170,13 @@ public class MainActivity extends FlutterActivity {
                 result.error(new Throwable("Can't stop inventory."));
             }
         }
+        
+        // Implement setIsMoreTag method (Point 4 from Usage Notes)
+        @Override
+        public void setIsMoreTag(@NonNull Boolean moreTag, @NonNull Result<Boolean> result) {
+            uhfReader.setIsMoreTag(moreTag);
+            result.success(true);
+        }
 
         // Get temperature
         @Override
@@ -195,11 +216,13 @@ public class MainActivity extends FlutterActivity {
         // Read tag
         @Override
         public void readTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @Nullable String targetEpc, @NonNull Result<TagMemoryResult> callback) {
-            // Create SelectEntity if targetEpc is provided
+            // Create SelectEntity if targetEpc is provided (Point 6 from Usage Notes)
             com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
             if (targetEpc != null && !targetEpc.isEmpty()) {
-                // TODO: Implement SelectEntity construction when needed
-                // This would typically include creating a SelectEntity with the EPC
+                selectEntity = new SelectEntity();
+                selectEntity.setOption(SelectEntity.OPTION_EPC); // EPC area
+                selectEntity.setData(targetEpc);
+                selectEntity.setLength(targetEpc.length() * 4); // 4 bits per hex character
             }
             
             UHFReaderResult<String> result = uhfReader.read(
@@ -227,11 +250,13 @@ public class MainActivity extends FlutterActivity {
         // Write tag
         @Override
         public void writeTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @NonNull String data, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
-            // Create SelectEntity if targetEpc is provided
+            // Create SelectEntity if targetEpc is provided (Point 6 from Usage Notes)
             com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
             if (targetEpc != null && !targetEpc.isEmpty()) {
-                // TODO: Implement SelectEntity construction when needed
-                // This would typically include creating a SelectEntity with the EPC
+                selectEntity = new SelectEntity();
+                selectEntity.setOption(SelectEntity.OPTION_EPC); // EPC area
+                selectEntity.setData(targetEpc);
+                selectEntity.setLength(targetEpc.length() * 4); // 4 bits per hex character
             }
             
             UHFReaderResult<Boolean> result = uhfReader.write(
@@ -253,11 +278,13 @@ public class MainActivity extends FlutterActivity {
         // Lock tag
         @Override
         public void lockTag(@NonNull String password, @NonNull Long memBank, @NonNull Long lockAction, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
-            // Create SelectEntity if targetEpc is provided
+            // Create SelectEntity if targetEpc is provided (Point 6 from Usage Notes)
             com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
             if (targetEpc != null && !targetEpc.isEmpty()) {
-                // TODO: Implement SelectEntity construction when needed
-                // This would typically include creating a SelectEntity with the EPC
+                selectEntity = new SelectEntity();
+                selectEntity.setOption(SelectEntity.OPTION_EPC); // EPC area
+                selectEntity.setData(targetEpc);
+                selectEntity.setLength(targetEpc.length() * 4); // 4 bits per hex character
             }
             
             // Convert memBank and lockAction to the appropriate enums
@@ -284,11 +311,13 @@ public class MainActivity extends FlutterActivity {
         // Kill tag
         @Override
         public void killTag(@NonNull String password, @Nullable String targetEpc, @NonNull Result<Boolean> callback) {
-            // Create SelectEntity if targetEpc is provided
+            // Create SelectEntity if targetEpc is provided (Point 6 from Usage Notes)
             com.xlzn.hcpda.uhf.entity.SelectEntity selectEntity = null;
             if (targetEpc != null && !targetEpc.isEmpty()) {
-                // TODO: Implement SelectEntity construction when needed
-                // This would typically include creating a SelectEntity with the EPC
+                selectEntity = new SelectEntity();
+                selectEntity.setOption(SelectEntity.OPTION_EPC); // EPC area
+                selectEntity.setData(targetEpc);
+                selectEntity.setLength(targetEpc.length() * 4); // 4 bits per hex character
             }
             
             UHFReaderResult<Boolean> result = uhfReader.kill(
@@ -306,6 +335,16 @@ public class MainActivity extends FlutterActivity {
         // Dispose, close the library variable
         @Override
         public void dispose(Result<Boolean> callback) {
+            Log.d(TAG, "ReaderHandler.dispose");
+            
+            // First stop any ongoing inventory (Point 3 from Usage Notes)
+            try {
+                uhfReader.stopInventory();
+            } catch (Exception e) {
+                Log.e(TAG, "Error stopping inventory during dispose", e);
+            }
+            
+            // Disconnect from the reader
             uhfReader.disConnect();
             callback.success(true);
         }

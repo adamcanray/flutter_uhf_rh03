@@ -62,7 +62,7 @@ class ReaderCubit extends Cubit<ReaderState> {
   Future<void> dispose() async {
     log('ReaderCubit() >> dispose()');
 
-    await reader.dispose();
+    await reader.disconnect();
   }
 
   // Check fire button state
@@ -100,7 +100,7 @@ class ReaderCubit extends Cubit<ReaderState> {
       String epc = inventoryData["epc"];
       int rssi = inventoryData["rssi"];
 
-      Tag tagTemp = Tag.fromPigeon(InventoryResult(epc: epc, rssi: rssi));
+      Tag tagTemp = Tag.fromMap({"epc": epc, "rssi": rssi});
       bool isNewTag = !tags.map((e) => e.epc).toList().contains(tagTemp.epc);
       _addTag(tagTemp);
 
@@ -131,12 +131,14 @@ class ReaderCubit extends Cubit<ReaderState> {
     });
 
     try {
-      bool result = await reader.init();
+      bool result = await reader.connect();
       if (!result) {
-        emit(ReaderFailedState(message: 'Failed init'));
+        emit(ReaderFailedState(message: 'Failed to connect'));
       }
       if (result) {
         await getPower();
+        // Set isMoreTag to true for better performance (Point 4 from Usage Notes)
+        await reader.setIsMoreTag(true);
       }
     } on PlatformException catch (e) {
       emit(ReaderFailedState(message: e.toString()));
@@ -158,10 +160,14 @@ class ReaderCubit extends Cubit<ReaderState> {
         // Play sound for stopping
         SoundService.getInstance().playSuccess();
 
-        // Stopping
+        // Stopping (with retry mechanism implemented in reader.stopInventory)
         final result = await reader.stopInventory();
         if (result != true) {
-          emit(ReaderFailedState(message: 'Failed to stop inventory'));
+          emit(
+            ReaderFailedState(
+              message: 'Failed to stop inventory after multiple attempts',
+            ),
+          );
           isScanning = true; // Revert on failure
           SoundService.getInstance().playError();
         }
@@ -383,7 +389,7 @@ class ReaderCubit extends Cubit<ReaderState> {
       }
 
       log('ReaderCubit() >> disconnect()');
-      final result = await reader.dispose();
+      final result = await reader.disconnect();
 
       if (result) {
         emit(ReaderDisconnectedState());
