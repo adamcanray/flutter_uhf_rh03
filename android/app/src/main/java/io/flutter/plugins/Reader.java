@@ -63,7 +63,7 @@ public class Reader {
     return errorList;
   }
 
-  @Target(METHOD)
+  @java.lang.annotation.Target(METHOD)
   @Retention(CLASS)
   @interface CanIgnoreReturnValue {}
 
@@ -93,6 +93,41 @@ public class Reader {
     }
   }
 
+  public enum Session {
+    S0(0),
+    S1(1),
+    S2(2),
+    S3(3);
+
+    final int index;
+
+    Session(final int index) {
+      this.index = index;
+    }
+  }
+
+  public enum Target {
+    A(0),
+    B(1);
+
+    final int index;
+
+    Target(final int index) {
+      this.index = index;
+    }
+  }
+
+  public enum InventoryMode {
+    POWER_SAVING(0),
+    FAST(1);
+
+    final int index;
+
+    InventoryMode(final int index) {
+      this.index = index;
+    }
+  }
+
   /** Generated class from Pigeon that represents data sent in messages. */
   public static final class InventoryResult {
     private @Nullable String epc;
@@ -115,17 +150,47 @@ public class Reader {
       this.rssi = setterArg;
     }
 
+    private @Nullable String tid;
+
+    public @Nullable String getTid() {
+      return tid;
+    }
+
+    public void setTid(@Nullable String setterArg) {
+      this.tid = setterArg;
+    }
+
+    private @Nullable Long antennaId;
+
+    public @Nullable Long getAntennaId() {
+      return antennaId;
+    }
+
+    public void setAntennaId(@Nullable Long setterArg) {
+      this.antennaId = setterArg;
+    }
+
+    private @Nullable String timestamp;
+
+    public @Nullable String getTimestamp() {
+      return timestamp;
+    }
+
+    public void setTimestamp(@Nullable String setterArg) {
+      this.timestamp = setterArg;
+    }
+
     @Override
     public boolean equals(Object o) {
       if (this == o) { return true; }
       if (o == null || getClass() != o.getClass()) { return false; }
       InventoryResult that = (InventoryResult) o;
-      return Objects.equals(epc, that.epc) && Objects.equals(rssi, that.rssi);
+      return Objects.equals(epc, that.epc) && Objects.equals(rssi, that.rssi) && Objects.equals(tid, that.tid) && Objects.equals(antennaId, that.antennaId) && Objects.equals(timestamp, that.timestamp);
     }
 
     @Override
     public int hashCode() {
-      return Objects.hash(epc, rssi);
+      return Objects.hash(epc, rssi, tid, antennaId, timestamp);
     }
 
     public static final class Builder {
@@ -146,19 +211,49 @@ public class Reader {
         return this;
       }
 
+      private @Nullable String tid;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setTid(@Nullable String setterArg) {
+        this.tid = setterArg;
+        return this;
+      }
+
+      private @Nullable Long antennaId;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setAntennaId(@Nullable Long setterArg) {
+        this.antennaId = setterArg;
+        return this;
+      }
+
+      private @Nullable String timestamp;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setTimestamp(@Nullable String setterArg) {
+        this.timestamp = setterArg;
+        return this;
+      }
+
       public @NonNull InventoryResult build() {
         InventoryResult pigeonReturn = new InventoryResult();
         pigeonReturn.setEpc(epc);
         pigeonReturn.setRssi(rssi);
+        pigeonReturn.setTid(tid);
+        pigeonReturn.setAntennaId(antennaId);
+        pigeonReturn.setTimestamp(timestamp);
         return pigeonReturn;
       }
     }
 
     @NonNull
     ArrayList<Object> toList() {
-      ArrayList<Object> toListResult = new ArrayList<>(2);
+      ArrayList<Object> toListResult = new ArrayList<>(5);
       toListResult.add(epc);
       toListResult.add(rssi);
+      toListResult.add(tid);
+      toListResult.add(antennaId);
+      toListResult.add(timestamp);
       return toListResult;
     }
 
@@ -168,6 +263,12 @@ public class Reader {
       pigeonResult.setEpc((String) epc);
       Object rssi = pigeonVar_list.get(1);
       pigeonResult.setRssi((Long) rssi);
+      Object tid = pigeonVar_list.get(2);
+      pigeonResult.setTid((String) tid);
+      Object antennaId = pigeonVar_list.get(3);
+      pigeonResult.setAntennaId((Long) antennaId);
+      Object timestamp = pigeonVar_list.get(4);
+      pigeonResult.setTimestamp((String) timestamp);
       return pigeonResult;
     }
   }
@@ -273,6 +374,129 @@ public class Reader {
     }
   }
 
+  /** Generated class from Pigeon that represents data sent in messages. */
+  public static final class VersionInfo {
+    private @Nullable String firmwareVersion;
+
+    public @Nullable String getFirmwareVersion() {
+      return firmwareVersion;
+    }
+
+    public void setFirmwareVersion(@Nullable String setterArg) {
+      this.firmwareVersion = setterArg;
+    }
+
+    private @Nullable String hardwareVersion;
+
+    public @Nullable String getHardwareVersion() {
+      return hardwareVersion;
+    }
+
+    public void setHardwareVersion(@Nullable String setterArg) {
+      this.hardwareVersion = setterArg;
+    }
+
+    private @Nullable String softwareVersion;
+
+    public @Nullable String getSoftwareVersion() {
+      return softwareVersion;
+    }
+
+    public void setSoftwareVersion(@Nullable String setterArg) {
+      this.softwareVersion = setterArg;
+    }
+
+    private @Nullable String manufacturer;
+
+    public @Nullable String getManufacturer() {
+      return manufacturer;
+    }
+
+    public void setManufacturer(@Nullable String setterArg) {
+      this.manufacturer = setterArg;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+      if (this == o) { return true; }
+      if (o == null || getClass() != o.getClass()) { return false; }
+      VersionInfo that = (VersionInfo) o;
+      return Objects.equals(firmwareVersion, that.firmwareVersion) && Objects.equals(hardwareVersion, that.hardwareVersion) && Objects.equals(softwareVersion, that.softwareVersion) && Objects.equals(manufacturer, that.manufacturer);
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(firmwareVersion, hardwareVersion, softwareVersion, manufacturer);
+    }
+
+    public static final class Builder {
+
+      private @Nullable String firmwareVersion;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setFirmwareVersion(@Nullable String setterArg) {
+        this.firmwareVersion = setterArg;
+        return this;
+      }
+
+      private @Nullable String hardwareVersion;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setHardwareVersion(@Nullable String setterArg) {
+        this.hardwareVersion = setterArg;
+        return this;
+      }
+
+      private @Nullable String softwareVersion;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setSoftwareVersion(@Nullable String setterArg) {
+        this.softwareVersion = setterArg;
+        return this;
+      }
+
+      private @Nullable String manufacturer;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setManufacturer(@Nullable String setterArg) {
+        this.manufacturer = setterArg;
+        return this;
+      }
+
+      public @NonNull VersionInfo build() {
+        VersionInfo pigeonReturn = new VersionInfo();
+        pigeonReturn.setFirmwareVersion(firmwareVersion);
+        pigeonReturn.setHardwareVersion(hardwareVersion);
+        pigeonReturn.setSoftwareVersion(softwareVersion);
+        pigeonReturn.setManufacturer(manufacturer);
+        return pigeonReturn;
+      }
+    }
+
+    @NonNull
+    ArrayList<Object> toList() {
+      ArrayList<Object> toListResult = new ArrayList<>(4);
+      toListResult.add(firmwareVersion);
+      toListResult.add(hardwareVersion);
+      toListResult.add(softwareVersion);
+      toListResult.add(manufacturer);
+      return toListResult;
+    }
+
+    static @NonNull VersionInfo fromList(@NonNull ArrayList<Object> pigeonVar_list) {
+      VersionInfo pigeonResult = new VersionInfo();
+      Object firmwareVersion = pigeonVar_list.get(0);
+      pigeonResult.setFirmwareVersion((String) firmwareVersion);
+      Object hardwareVersion = pigeonVar_list.get(1);
+      pigeonResult.setHardwareVersion((String) hardwareVersion);
+      Object softwareVersion = pigeonVar_list.get(2);
+      pigeonResult.setSoftwareVersion((String) softwareVersion);
+      Object manufacturer = pigeonVar_list.get(3);
+      pigeonResult.setManufacturer((String) manufacturer);
+      return pigeonResult;
+    }
+  }
+
   private static class PigeonCodec extends StandardMessageCodec {
     public static final PigeonCodec INSTANCE = new PigeonCodec();
 
@@ -289,10 +513,24 @@ public class Reader {
           Object value = readValue(buffer);
           return value == null ? null : LockAction.values()[((Long) value).intValue()];
         }
-        case (byte) 131:
+        case (byte) 131: {
+          Object value = readValue(buffer);
+          return value == null ? null : Session.values()[((Long) value).intValue()];
+        }
+        case (byte) 132: {
+          Object value = readValue(buffer);
+          return value == null ? null : Target.values()[((Long) value).intValue()];
+        }
+        case (byte) 133: {
+          Object value = readValue(buffer);
+          return value == null ? null : InventoryMode.values()[((Long) value).intValue()];
+        }
+        case (byte) 134:
           return InventoryResult.fromList((ArrayList<Object>) readValue(buffer));
-        case (byte) 132:
+        case (byte) 135:
           return TagMemoryResult.fromList((ArrayList<Object>) readValue(buffer));
+        case (byte) 136:
+          return VersionInfo.fromList((ArrayList<Object>) readValue(buffer));
         default:
           return super.readValueOfType(type, buffer);
       }
@@ -306,12 +544,24 @@ public class Reader {
       } else if (value instanceof LockAction) {
         stream.write(130);
         writeValue(stream, value == null ? null : ((LockAction) value).index);
-      } else if (value instanceof InventoryResult) {
+      } else if (value instanceof Session) {
         stream.write(131);
+        writeValue(stream, value == null ? null : ((Session) value).index);
+      } else if (value instanceof Target) {
+        stream.write(132);
+        writeValue(stream, value == null ? null : ((Target) value).index);
+      } else if (value instanceof InventoryMode) {
+        stream.write(133);
+        writeValue(stream, value == null ? null : ((InventoryMode) value).index);
+      } else if (value instanceof InventoryResult) {
+        stream.write(134);
         writeValue(stream, ((InventoryResult) value).toList());
       } else if (value instanceof TagMemoryResult) {
-        stream.write(132);
+        stream.write(135);
         writeValue(stream, ((TagMemoryResult) value).toList());
+      } else if (value instanceof VersionInfo) {
+        stream.write(136);
+        writeValue(stream, ((VersionInfo) value).toList());
       } else {
         super.writeValue(stream, value);
       }
@@ -348,31 +598,63 @@ public class Reader {
 
     void init(@NonNull Result<Boolean> result);
 
-    void getPower(@NonNull NullableResult<Long> result);
-
-    void setPower(@NonNull Long power, @NonNull Result<Boolean> result);
+    void dispose(@NonNull Result<Boolean> result);
 
     void startInventory(@NonNull NullableResult<Boolean> result);
 
     void stopInventory(@NonNull NullableResult<Boolean> result);
 
+    void singleTagInventory(@NonNull NullableResult<InventoryResult> result);
+
+    void setInventoryTid(@NonNull Boolean flag, @NonNull Result<Boolean> result);
+
+    void getInventoryTidModel(@NonNull Result<Boolean> result);
+
+    void getPower(@NonNull NullableResult<Long> result);
+
+    void setPower(@NonNull Long power, @NonNull Result<Boolean> result);
+
     void setIsMoreTag(@NonNull Boolean moreTag, @NonNull Result<Boolean> result);
 
-    void readTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @Nullable String targetEpc, @NonNull Result<TagMemoryResult> result);
+    void getVersions(@NonNull NullableResult<VersionInfo> result);
 
-    void writeTag(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @NonNull String data, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+    void setSession(@NonNull Long session, @NonNull Result<Boolean> result);
 
-    void lockTag(@NonNull String password, @NonNull Long memBank, @NonNull Long lockAction, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+    void getSession(@NonNull NullableResult<Long> result);
 
-    void killTag(@NonNull String password, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+    void setDynamicTarget(@NonNull Long value, @NonNull Result<Boolean> result);
 
-    void getTemperature(@NonNull NullableResult<Long> result);
+    void setStaticTarget(@NonNull Long value, @NonNull Result<Boolean> result);
+
+    void getTarget(@NonNull NullableResult<List<Long>> result);
+
+    void setInventoryMode(@NonNull Long mode, @NonNull Result<Boolean> result);
 
     void getFrequencyRegion(@NonNull NullableResult<Long> result);
 
     void setFrequencyRegion(@NonNull Long region, @NonNull Result<Boolean> result);
 
-    void dispose(@NonNull Result<Boolean> result);
+    void getTemperature(@NonNull NullableResult<Long> result);
+
+    void read(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @Nullable String targetEpc, @NonNull Result<TagMemoryResult> result);
+
+    void write(@NonNull String password, @NonNull Long memBank, @NonNull Long address, @NonNull Long wordCount, @NonNull String data, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+
+    void lock(@NonNull String password, @NonNull Long memBank, @NonNull Long lockAction, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+
+    void kill(@NonNull String password, @Nullable String targetEpc, @NonNull Result<Boolean> result);
+
+    void setBaudRate(@NonNull Long baudRate, @NonNull Result<Boolean> result);
+
+    void setFrequencyPoint(@NonNull Long point, @NonNull Result<Boolean> result);
+
+    void setRFLink(@NonNull Long mode, @NonNull Result<Boolean> result);
+
+    void getModuleType(@NonNull NullableResult<String> result);
+
+    void setModuleType(@NonNull String moduleType, @NonNull Result<Boolean> result);
+
+    void setGB(@NonNull Boolean enable, @NonNull Result<Boolean> result);
 
     /** The codec used by ReaderRH03. */
     static @NonNull MessageCodec<Object> getCodec() {
@@ -406,6 +688,170 @@ public class Reader {
                     };
 
                 api.init(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.dispose" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.dispose(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.startInventory" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                NullableResult<Boolean> resultCallback =
+                    new NullableResult<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.startInventory(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.stopInventory" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                NullableResult<Boolean> resultCallback =
+                    new NullableResult<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.stopInventory(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.singleTagInventory" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                NullableResult<InventoryResult> resultCallback =
+                    new NullableResult<InventoryResult>() {
+                      public void success(InventoryResult result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.singleTagInventory(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setInventoryTid" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Boolean flagArg = (Boolean) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setInventoryTid(flagArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getInventoryTidModel" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.getInventoryTidModel(resultCallback);
               });
         } else {
           channel.setMessageHandler(null);
@@ -470,60 +916,6 @@ public class Reader {
       {
         BasicMessageChannel<Object> channel =
             new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.startInventory" + messageChannelSuffix, getCodec());
-        if (api != null) {
-          channel.setMessageHandler(
-              (message, reply) -> {
-                ArrayList<Object> wrapped = new ArrayList<>();
-                NullableResult<Boolean> resultCallback =
-                    new NullableResult<Boolean>() {
-                      public void success(Boolean result) {
-                        wrapped.add(0, result);
-                        reply.reply(wrapped);
-                      }
-
-                      public void error(Throwable error) {
-                        ArrayList<Object> wrappedError = wrapError(error);
-                        reply.reply(wrappedError);
-                      }
-                    };
-
-                api.startInventory(resultCallback);
-              });
-        } else {
-          channel.setMessageHandler(null);
-        }
-      }
-      {
-        BasicMessageChannel<Object> channel =
-            new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.stopInventory" + messageChannelSuffix, getCodec());
-        if (api != null) {
-          channel.setMessageHandler(
-              (message, reply) -> {
-                ArrayList<Object> wrapped = new ArrayList<>();
-                NullableResult<Boolean> resultCallback =
-                    new NullableResult<Boolean>() {
-                      public void success(Boolean result) {
-                        wrapped.add(0, result);
-                        reply.reply(wrapped);
-                      }
-
-                      public void error(Throwable error) {
-                        ArrayList<Object> wrappedError = wrapError(error);
-                        reply.reply(wrappedError);
-                      }
-                    };
-
-                api.stopInventory(resultCallback);
-              });
-        } else {
-          channel.setMessageHandler(null);
-        }
-      }
-      {
-        BasicMessageChannel<Object> channel =
-            new BasicMessageChannel<>(
                 binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setIsMoreTag" + messageChannelSuffix, getCodec());
         if (api != null) {
           channel.setMessageHandler(
@@ -553,20 +945,14 @@ public class Reader {
       {
         BasicMessageChannel<Object> channel =
             new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.readTag" + messageChannelSuffix, getCodec());
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getVersions" + messageChannelSuffix, getCodec());
         if (api != null) {
           channel.setMessageHandler(
               (message, reply) -> {
                 ArrayList<Object> wrapped = new ArrayList<>();
-                ArrayList<Object> args = (ArrayList<Object>) message;
-                String passwordArg = (String) args.get(0);
-                Long memBankArg = (Long) args.get(1);
-                Long addressArg = (Long) args.get(2);
-                Long wordCountArg = (Long) args.get(3);
-                String targetEpcArg = (String) args.get(4);
-                Result<TagMemoryResult> resultCallback =
-                    new Result<TagMemoryResult>() {
-                      public void success(TagMemoryResult result) {
+                NullableResult<VersionInfo> resultCallback =
+                    new NullableResult<VersionInfo>() {
+                      public void success(VersionInfo result) {
                         wrapped.add(0, result);
                         reply.reply(wrapped);
                       }
@@ -577,7 +963,7 @@ public class Reader {
                       }
                     };
 
-                api.readTag(passwordArg, memBankArg, addressArg, wordCountArg, targetEpcArg, resultCallback);
+                api.getVersions(resultCallback);
               });
         } else {
           channel.setMessageHandler(null);
@@ -586,18 +972,13 @@ public class Reader {
       {
         BasicMessageChannel<Object> channel =
             new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.writeTag" + messageChannelSuffix, getCodec());
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setSession" + messageChannelSuffix, getCodec());
         if (api != null) {
           channel.setMessageHandler(
               (message, reply) -> {
                 ArrayList<Object> wrapped = new ArrayList<>();
                 ArrayList<Object> args = (ArrayList<Object>) message;
-                String passwordArg = (String) args.get(0);
-                Long memBankArg = (Long) args.get(1);
-                Long addressArg = (Long) args.get(2);
-                Long wordCountArg = (Long) args.get(3);
-                String dataArg = (String) args.get(4);
-                String targetEpcArg = (String) args.get(5);
+                Long sessionArg = (Long) args.get(0);
                 Result<Boolean> resultCallback =
                     new Result<Boolean>() {
                       public void success(Boolean result) {
@@ -611,7 +992,7 @@ public class Reader {
                       }
                     };
 
-                api.writeTag(passwordArg, memBankArg, addressArg, wordCountArg, dataArg, targetEpcArg, resultCallback);
+                api.setSession(sessionArg, resultCallback);
               });
         } else {
           channel.setMessageHandler(null);
@@ -620,69 +1001,7 @@ public class Reader {
       {
         BasicMessageChannel<Object> channel =
             new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.lockTag" + messageChannelSuffix, getCodec());
-        if (api != null) {
-          channel.setMessageHandler(
-              (message, reply) -> {
-                ArrayList<Object> wrapped = new ArrayList<>();
-                ArrayList<Object> args = (ArrayList<Object>) message;
-                String passwordArg = (String) args.get(0);
-                Long memBankArg = (Long) args.get(1);
-                Long lockActionArg = (Long) args.get(2);
-                String targetEpcArg = (String) args.get(3);
-                Result<Boolean> resultCallback =
-                    new Result<Boolean>() {
-                      public void success(Boolean result) {
-                        wrapped.add(0, result);
-                        reply.reply(wrapped);
-                      }
-
-                      public void error(Throwable error) {
-                        ArrayList<Object> wrappedError = wrapError(error);
-                        reply.reply(wrappedError);
-                      }
-                    };
-
-                api.lockTag(passwordArg, memBankArg, lockActionArg, targetEpcArg, resultCallback);
-              });
-        } else {
-          channel.setMessageHandler(null);
-        }
-      }
-      {
-        BasicMessageChannel<Object> channel =
-            new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.killTag" + messageChannelSuffix, getCodec());
-        if (api != null) {
-          channel.setMessageHandler(
-              (message, reply) -> {
-                ArrayList<Object> wrapped = new ArrayList<>();
-                ArrayList<Object> args = (ArrayList<Object>) message;
-                String passwordArg = (String) args.get(0);
-                String targetEpcArg = (String) args.get(1);
-                Result<Boolean> resultCallback =
-                    new Result<Boolean>() {
-                      public void success(Boolean result) {
-                        wrapped.add(0, result);
-                        reply.reply(wrapped);
-                      }
-
-                      public void error(Throwable error) {
-                        ArrayList<Object> wrappedError = wrapError(error);
-                        reply.reply(wrappedError);
-                      }
-                    };
-
-                api.killTag(passwordArg, targetEpcArg, resultCallback);
-              });
-        } else {
-          channel.setMessageHandler(null);
-        }
-      }
-      {
-        BasicMessageChannel<Object> channel =
-            new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getTemperature" + messageChannelSuffix, getCodec());
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getSession" + messageChannelSuffix, getCodec());
         if (api != null) {
           channel.setMessageHandler(
               (message, reply) -> {
@@ -700,7 +1019,121 @@ public class Reader {
                       }
                     };
 
-                api.getTemperature(resultCallback);
+                api.getSession(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setDynamicTarget" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Long valueArg = (Long) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setDynamicTarget(valueArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setStaticTarget" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Long valueArg = (Long) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setStaticTarget(valueArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getTarget" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                NullableResult<List<Long>> resultCallback =
+                    new NullableResult<List<Long>>() {
+                      public void success(List<Long> result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.getTarget(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setInventoryMode" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Long modeArg = (Long) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setInventoryMode(modeArg, resultCallback);
               });
         } else {
           channel.setMessageHandler(null);
@@ -765,11 +1198,78 @@ public class Reader {
       {
         BasicMessageChannel<Object> channel =
             new BasicMessageChannel<>(
-                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.dispose" + messageChannelSuffix, getCodec());
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getTemperature" + messageChannelSuffix, getCodec());
         if (api != null) {
           channel.setMessageHandler(
               (message, reply) -> {
                 ArrayList<Object> wrapped = new ArrayList<>();
+                NullableResult<Long> resultCallback =
+                    new NullableResult<Long>() {
+                      public void success(Long result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.getTemperature(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.read" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                String passwordArg = (String) args.get(0);
+                Long memBankArg = (Long) args.get(1);
+                Long addressArg = (Long) args.get(2);
+                Long wordCountArg = (Long) args.get(3);
+                String targetEpcArg = (String) args.get(4);
+                Result<TagMemoryResult> resultCallback =
+                    new Result<TagMemoryResult>() {
+                      public void success(TagMemoryResult result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.read(passwordArg, memBankArg, addressArg, wordCountArg, targetEpcArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.write" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                String passwordArg = (String) args.get(0);
+                Long memBankArg = (Long) args.get(1);
+                Long addressArg = (Long) args.get(2);
+                Long wordCountArg = (Long) args.get(3);
+                String dataArg = (String) args.get(4);
+                String targetEpcArg = (String) args.get(5);
                 Result<Boolean> resultCallback =
                     new Result<Boolean>() {
                       public void success(Boolean result) {
@@ -783,7 +1283,241 @@ public class Reader {
                       }
                     };
 
-                api.dispose(resultCallback);
+                api.write(passwordArg, memBankArg, addressArg, wordCountArg, dataArg, targetEpcArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.lock" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                String passwordArg = (String) args.get(0);
+                Long memBankArg = (Long) args.get(1);
+                Long lockActionArg = (Long) args.get(2);
+                String targetEpcArg = (String) args.get(3);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.lock(passwordArg, memBankArg, lockActionArg, targetEpcArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.kill" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                String passwordArg = (String) args.get(0);
+                String targetEpcArg = (String) args.get(1);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.kill(passwordArg, targetEpcArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setBaudRate" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Long baudRateArg = (Long) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setBaudRate(baudRateArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setFrequencyPoint" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Long pointArg = (Long) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setFrequencyPoint(pointArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setRFLink" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Long modeArg = (Long) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setRFLink(modeArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getModuleType" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                NullableResult<String> resultCallback =
+                    new NullableResult<String>() {
+                      public void success(String result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.getModuleType(resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setModuleType" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                String moduleTypeArg = (String) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setModuleType(moduleTypeArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger, "dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setGB" + messageChannelSuffix, getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Boolean enableArg = (Boolean) args.get(0);
+                Result<Boolean> resultCallback =
+                    new Result<Boolean>() {
+                      public void success(Boolean result) {
+                        wrapped.add(0, result);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setGB(enableArg, resultCallback);
               });
         } else {
           channel.setMessageHandler(null);

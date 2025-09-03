@@ -8,6 +8,7 @@ import '../cubits/reader_cubit/reader_cubit.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
 import '../services/tag_export_service.dart';
+import '../services/settings_storage_service.dart';
 
 class InventoryPage extends StatefulWidget {
   const InventoryPage({super.key});
@@ -678,7 +679,39 @@ class _InventoryPageState extends State<InventoryPage> {
     BuildContext context,
     List<Tag> tags,
     String action,
-  ) {
+  ) async {
+    // Try to load saved endpoint settings
+    final settingsService = await SettingsStorageService.getInstance();
+    final settings = await settingsService.loadDeviceSettings();
+    final savedEndpoint = settings['actionEndpoint'] as String?;
+    final savedApiKey = settings['actionKey'] as String?;
+
+    // If we have saved settings, use them directly
+    if (savedEndpoint != null && savedEndpoint.isNotEmpty) {
+      final success = await TagExportService.postActionToEndpoint(
+        action,
+        tags,
+        savedEndpoint,
+        savedApiKey ?? '',
+      );
+
+      // if (context.mounted) {
+      if (success) {
+        ToastService.showSuccess(
+          context,
+          'Successfully sent $action action to warehouse system',
+        );
+      } else {
+        ToastService.showError(
+          context,
+          'Failed to send $action action to warehouse system',
+        );
+      }
+      // }
+      return;
+    }
+
+    // If no saved settings, show dialog to input them
     final TextEditingController endpointController = TextEditingController(
       text: 'https://api.example.com/warehouse-action',
     );
@@ -697,6 +730,15 @@ class _InventoryPageState extends State<InventoryPage> {
               children: [
                 Text(
                   'Send ${tags.length} tags as $action to warehouse system?',
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'No Action Endpoint Settings found. Please enter the API endpoint and key below:',
+                  style: TextStyle(
+                    fontStyle: FontStyle.italic,
+                    fontSize: 12,
+                    color: Colors.red,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -725,6 +767,11 @@ class _InventoryPageState extends State<InventoryPage> {
                   ),
                   obscureText: true,
                 ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Tip: You can save these settings in the Settings page for future use.',
+                  style: TextStyle(fontStyle: FontStyle.italic, fontSize: 12),
+                ),
               ],
             ),
           ),
@@ -744,16 +791,17 @@ class _InventoryPageState extends State<InventoryPage> {
                 );
 
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        success
-                            ? 'Successfully sent $action action to warehouse system'
-                            : 'Failed to send $action action to warehouse system',
-                      ),
-                      backgroundColor: success ? Colors.green : Colors.red,
-                    ),
-                  );
+                  if (success) {
+                    ToastService.showSuccess(
+                      context,
+                      'Successfully sent $action action to warehouse system',
+                    );
+                  } else {
+                    ToastService.showError(
+                      context,
+                      'Failed to send $action action to warehouse system',
+                    );
+                  }
                 }
               },
               child: const Text('Send'),
@@ -921,37 +969,23 @@ class _InventoryPageState extends State<InventoryPage> {
                     if (context.mounted) {
                       if (result != null && result['success'] == true) {
                         // Success case
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Successfully processed tag: ${result['message'] ?? "Tag processed"}',
-                            ),
-                            backgroundColor: Colors.green,
-                            action: selectedAction == 'check'
-                                ? SnackBarAction(
-                                    label: 'View Details',
-                                    onPressed: () {
-                                      // Show details dialog if data is available
-                                      if (result['data'] != null) {
-                                        _showTagHistoryDialog(
-                                          context,
-                                          result['data'],
-                                        );
-                                      }
-                                    },
-                                  )
-                                : null,
-                          ),
+                        ToastService.showSuccess(
+                          context,
+                          'Successfully processed tag: ${result['message'] ?? "Tag processed"}',
                         );
+
+                        // Show details dialog if data is available for check action
+                        if (selectedAction == 'check' &&
+                            result['data'] != null) {
+                          Future.delayed(const Duration(milliseconds: 500), () {
+                            _showTagHistoryDialog(context, result['data']);
+                          });
+                        }
                       } else {
                         // Error case
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Failed to process tag: ${result?['message'] ?? "Unknown error"}',
-                            ),
-                            backgroundColor: Colors.red,
-                          ),
+                        ToastService.showError(
+                          context,
+                          'Failed to process tag: ${result?['message'] ?? "Unknown error"}',
                         );
                       }
                     }

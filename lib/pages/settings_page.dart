@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cubits/reader_cubit/reader_cubit.dart';
 import '../utils/utils.dart';
+import '../services/settings_storage_service.dart';
 import 'sound_test_page.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -21,12 +22,38 @@ class _SettingsPageState extends State<SettingsPage> {
   // Sound enabled setting
   bool _isSoundEnabled = true;
 
+  // Protocol settings
+  int _selectedSession = 0;
+  int _inventoryTarget = 0; // 0 = A->B (dynamic), 1 = static
+  int _targetFlag = 0; // A or B for static target
+  int _inventoryMode = 0; // 0 = power saving, 1 = fast
+  bool _inventoryTid = false; // Whether to include TID in inventory
+
+  // Version information
+  String _firmwareVersion = "Unknown";
+  String _hardwareVersion = "Unknown";
+  String _moduleType = "EL-UHF-RH03";
+
   final List<String> _availableRegions = [
     'USA（902-928）',
     'CN1（920-925）',
     'EUR（865-867）',
     'CN2（840-845）',
     'All（840-960）',
+  ];
+
+  // Protocol session options
+  final List<String> _sessionOptions = [
+    'S0 - No persistence',
+    'S1 - Persistence ~0.5s',
+    'S2 - Persistence ~2s',
+    'S3 - Persistence indefinite',
+  ];
+
+  // Inventory mode options
+  final List<String> _inventoryModeOptions = [
+    'Power Saving - Longer battery life',
+    'Fast Mode - Better performance',
   ];
 
   @override
@@ -44,9 +71,95 @@ class _SettingsPageState extends State<SettingsPage> {
     // Initialize sound settings from SoundService
     _isSoundEnabled = SoundService.getInstance().isEnabled();
 
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _readerCubit.getPower(),
-    );
+    // Load all reader settings
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Load saved action endpoint settings
+      try {
+        final settingsService = await SettingsStorageService.getInstance();
+        final settings = await settingsService.loadDeviceSettings();
+        setState(() {
+          _actionEndpointController.text = settings['actionEndpoint'] ?? '';
+          _actionKeyController.text = settings['actionKey'] ?? '';
+        });
+      } catch (e) {
+        debugPrint('Error loading action endpoint settings: $e');
+      }
+
+      // Get power setting
+      _readerCubit.getPower();
+
+      // Get frequency region
+      try {
+        final region = await _readerCubit.reader.getFrequencyRegion();
+        if (region != null) {
+          _updateRegionFromCode(region.toInt());
+        }
+      } catch (e) {
+        debugPrint('Error loading frequency region: $e');
+      }
+
+      // Get session
+      try {
+        final session = await _readerCubit.reader.getSession();
+        if (session != null) {
+          setState(() {
+            _selectedSession = session.toInt();
+          });
+        }
+      } catch (e) {
+        debugPrint('Error loading session: $e');
+      }
+
+      // Get target settings
+      try {
+        final targets = await _readerCubit.reader.getTarget();
+        if (targets != null && targets.length >= 2) {
+          setState(() {
+            _inventoryTarget = targets[0].toInt(); // 0 = dynamic, 1 = static
+            _targetFlag = targets[1].toInt(); // Target value (A=0, B=1)
+          });
+        }
+      } catch (e) {
+        debugPrint('Error loading target settings: $e');
+      }
+
+      // Get inventory TID setting
+      try {
+        final tidEnabled = await _readerCubit.reader.getInventoryTidModel();
+        if (tidEnabled != null) {
+          setState(() {
+            _inventoryTid = tidEnabled;
+          });
+        }
+      } catch (e) {
+        debugPrint('Error loading TID setting: $e');
+      }
+
+      // Get versions
+      try {
+        final versions = await _readerCubit.reader.getVersions();
+        if (versions != null) {
+          setState(() {
+            _firmwareVersion = versions.firmwareVersion ?? "Unknown";
+            _hardwareVersion = versions.hardwareVersion ?? "Unknown";
+          });
+        }
+      } catch (e) {
+        debugPrint('Error loading versions: $e');
+      }
+
+      // Get module type
+      try {
+        final moduleType = await _readerCubit.reader.getModuleType();
+        if (moduleType != null) {
+          setState(() {
+            _moduleType = moduleType;
+          });
+        }
+      } catch (e) {
+        debugPrint('Error loading module type: $e');
+      }
+    });
   }
 
   void changePower(double value) {
@@ -57,6 +170,178 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _setPower() async {
     await _readerCubit.setPower(_currentPower.toInt());
+  }
+
+  // Convert region code from reader to human-readable string
+  void _updateRegionFromCode(int regionCode) {
+    String region;
+    switch (regionCode) {
+      case 1:
+        region = 'CN1（920-925）';
+        break;
+      case 8:
+        region = 'EUR（865-867）';
+        break;
+      case 2:
+        region = 'USA（902-928）';
+        break;
+      case 10:
+        region = 'CN2（840-845）';
+        break;
+      case 255:
+        region = 'All（840-960）';
+        break;
+      default:
+        region = 'USA（902-928）';
+    }
+
+    setState(() {
+      _selectedRegion = region;
+    });
+  }
+
+  // Convert human-readable region to code for reader
+  int _getRegionCode(String region) {
+    switch (region) {
+      case 'CN1（920-925）':
+        return 1;
+      case 'EUR（865-867）':
+        return 8;
+      case 'USA（902-928）':
+        return 2;
+      case 'CN2（840-845）':
+        return 10;
+      case 'All（840-960）':
+        return 255;
+      default:
+        return 2; // Default to USA
+    }
+  }
+
+  // Save region setting to reader
+  Future<void> _setFrequencyRegion(String region) async {
+    final int regionCode = _getRegionCode(region);
+
+    try {
+      final result = await _readerCubit.reader.setFrequencyRegion(regionCode);
+      if (result) {
+        ToastService.showSuccess(context, "Region set to $region");
+      } else {
+        ToastService.showError(context, "Failed to set region");
+      }
+    } catch (e) {
+      ToastService.showError(context, "Error: $e");
+    }
+  }
+
+  // Save session setting to reader
+  Future<void> _setSession(int session) async {
+    try {
+      final result = await _readerCubit.reader.setSession(session);
+      if (result) {
+        ToastService.showSuccess(context, "Session set to S$session");
+      } else {
+        ToastService.showError(context, "Failed to set session");
+      }
+    } catch (e) {
+      ToastService.showError(context, "Error: $e");
+    }
+  }
+
+  // Save inventory mode setting to reader
+  Future<void> _setInventoryMode(int mode) async {
+    try {
+      final result = await _readerCubit.reader.setInventoryMode(mode);
+      if (result) {
+        ToastService.showSuccess(
+          context,
+          "Inventory mode set to ${mode == 0 ? 'Power Saving' : 'Fast'}",
+        );
+      } else {
+        ToastService.showError(context, "Failed to set inventory mode");
+      }
+    } catch (e) {
+      ToastService.showError(context, "Error: $e");
+    }
+  }
+
+  // Save target settings to reader
+  Future<void> _setTarget(int isStatic, int value) async {
+    try {
+      bool result;
+      if (isStatic == 0) {
+        // Dynamic target (A->B or B->A)
+        result = await _readerCubit.reader.setDynamicTarget(value);
+        if (result) {
+          ToastService.showSuccess(
+            context,
+            "Target set to ${value == 0 ? 'A→B' : 'B→A'}",
+          );
+        }
+      } else {
+        // Static target (A or B)
+        result = await _readerCubit.reader.setStaticTarget(value);
+        if (result) {
+          ToastService.showSuccess(
+            context,
+            "Target set to ${value == 0 ? 'A' : 'B'}",
+          );
+        }
+      }
+
+      if (!result) {
+        ToastService.showError(context, "Failed to set target");
+      }
+    } catch (e) {
+      ToastService.showError(context, "Error: $e");
+    }
+  }
+
+  // Toggle TID inclusion in inventory
+  Future<void> _setInventoryTid(bool enabled) async {
+    try {
+      final result = await _readerCubit.reader.setInventoryTid(enabled);
+      if (result) {
+        ToastService.showSuccess(
+          context,
+          "TID inventory ${enabled ? 'enabled' : 'disabled'}",
+        );
+      } else {
+        ToastService.showError(context, "Failed to set TID inventory mode");
+      }
+    } catch (e) {
+      ToastService.showError(context, "Error: $e");
+    }
+  }
+
+  // Save API endpoint settings to storage
+  Future<void> _saveApiSettings() async {
+    try {
+      final endpoint = _actionEndpointController.text.trim();
+      final key = _actionKeyController.text.trim();
+
+      // Validate endpoint if it's not empty
+      if (endpoint.isNotEmpty && !Uri.parse(endpoint).isAbsolute) {
+        ToastService.showError(context, "Please enter a valid URL");
+        return;
+      }
+
+      // Save to storage
+      final settingsService = await SettingsStorageService.getInstance();
+      final settings = await settingsService.loadDeviceSettings();
+
+      // Update with new values
+      settings['actionEndpoint'] = endpoint;
+      settings['actionKey'] = key;
+
+      // Save updated settings
+      await settingsService.saveDeviceSettings(settings);
+
+      ToastService.showSuccess(context, "API settings saved");
+    } catch (e) {
+      debugPrint('Error saving API settings: $e');
+      ToastService.showError(context, "Failed to save API settings");
+    }
   }
 
   @override
@@ -282,6 +567,258 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
 
+              // Protocol settings
+              _buildSectionTitle(context, 'Protocol Settings'),
+              Card(
+                margin: const EdgeInsets.only(bottom: 16),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Session selection
+                      Text('Session', style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Controls how long a tag "remembers" being read.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<int>(
+                        value: _selectedSession,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                        ),
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() {
+                              _selectedSession = value;
+                            });
+                            // Call session change method
+                            _readerCubit.setSession(value);
+                          }
+                        },
+                        items: [
+                          DropdownMenuItem<int>(
+                            value: 0,
+                            child: Text(_sessionOptions[0]),
+                          ),
+                          DropdownMenuItem<int>(
+                            value: 1,
+                            child: Text(_sessionOptions[1]),
+                          ),
+                          DropdownMenuItem<int>(
+                            value: 2,
+                            child: Text(_sessionOptions[2]),
+                          ),
+                          DropdownMenuItem<int>(
+                            value: 3,
+                            child: Text(_sessionOptions[3]),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Target selection
+                      Text(
+                        'Inventory Target',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Determines how tags are inventoried in multiple reads.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Target type (dynamic or static)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: RadioListTile<int>(
+                              title: const Text('Dynamic (A→B)'),
+                              value: 0,
+                              groupValue: _inventoryTarget,
+                              onChanged: (value) {
+                                setState(() {
+                                  _inventoryTarget = value ?? 0;
+                                  _targetFlag = 0; // Default to A→B
+                                });
+                                _readerCubit.setDynamicTarget(_targetFlag);
+                              },
+                            ),
+                          ),
+                          Expanded(
+                            child: RadioListTile<int>(
+                              title: const Text('Static Target'),
+                              value: 1,
+                              groupValue: _inventoryTarget,
+                              onChanged: (value) {
+                                setState(() {
+                                  _inventoryTarget = value ?? 1;
+                                });
+                                _readerCubit.setStaticTarget(_targetFlag);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // Show different controls based on target type
+                      if (_inventoryTarget == 0) // Dynamic target (A→B or B→A)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: RadioListTile<int>(
+                                title: const Text('A→B'),
+                                value: 0,
+                                groupValue: _targetFlag,
+                                onChanged: (value) {
+                                  setState(() {
+                                    _targetFlag = value ?? 0;
+                                  });
+                                  _readerCubit.setDynamicTarget(_targetFlag);
+                                },
+                              ),
+                            ),
+                            Expanded(
+                              child: RadioListTile<int>(
+                                title: const Text('B→A'),
+                                value: 1,
+                                groupValue: _targetFlag,
+                                onChanged: (value) {
+                                  setState(() {
+                                    _targetFlag = value ?? 1;
+                                  });
+                                  _readerCubit.setDynamicTarget(_targetFlag);
+                                },
+                              ),
+                            ),
+                          ],
+                        )
+                      else // Static target (A or B)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: RadioListTile<int>(
+                                title: const Text('Target A'),
+                                value: 0,
+                                groupValue: _targetFlag,
+                                onChanged: (value) {
+                                  setState(() {
+                                    _targetFlag = value ?? 0;
+                                  });
+                                  _readerCubit.setStaticTarget(_targetFlag);
+                                },
+                              ),
+                            ),
+                            Expanded(
+                              child: RadioListTile<int>(
+                                title: const Text('Target B'),
+                                value: 1,
+                                groupValue: _targetFlag,
+                                onChanged: (value) {
+                                  setState(() {
+                                    _targetFlag = value ?? 1;
+                                  });
+                                  _readerCubit.setStaticTarget(_targetFlag);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+
+                      const SizedBox(height: 24),
+
+                      // Inventory mode
+                      Text(
+                        'Inventory Mode',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Power saving mode increases battery life, Fast mode gives better read rates.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 16),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: RadioListTile<int>(
+                              title: const Text('Power Saving'),
+                              value: 0,
+                              groupValue: _inventoryMode,
+                              onChanged: (value) {
+                                setState(() {
+                                  _inventoryMode = value ?? 0;
+                                });
+                                _readerCubit.setInventoryMode(_inventoryMode);
+                              },
+                            ),
+                          ),
+                          Expanded(
+                            child: RadioListTile<int>(
+                              title: const Text('Fast'),
+                              value: 1,
+                              groupValue: _inventoryMode,
+                              onChanged: (value) {
+                                setState(() {
+                                  _inventoryMode = value ?? 1;
+                                });
+                                _readerCubit.setInventoryMode(_inventoryMode);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // TID inventory
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Include TID in Inventory',
+                                style: theme.textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 4),
+                              SizedBox(
+                                width: MediaQuery.of(context).size.width * 0.6,
+                                child: Text(
+                                  'When enabled, TID is read during inventory (slower but provides unique IDs)',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Switch(
+                            value: _inventoryTid,
+                            onChanged: (value) {
+                              setState(() {
+                                _inventoryTid = value;
+                              });
+                              _readerCubit.setInventoryTid(value);
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
               // Advanced settings
               _buildSectionTitle(context, 'Advanced Settings'),
               Card(
@@ -293,7 +830,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       title: const Text('Get Reader Temperature'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
-                        // TODO: Implement temperature reading
                         _showTemperatureDialog(context);
                       },
                     ),
@@ -368,13 +904,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
-                          onPressed: () {
-                            // Save API settings
-                            ToastService.showSuccess(
-                              context,
-                              "API settings saved",
-                            );
-                          },
+                          onPressed: _saveApiSettings,
                           icon: const Icon(Icons.save),
                           label: const Text('Save API Settings'),
                           style: ElevatedButton.styleFrom(

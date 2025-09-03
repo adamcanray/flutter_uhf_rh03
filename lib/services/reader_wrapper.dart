@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'reader.g.dart'
     as pigeon; // Import the Pigeon-generated code with namespace
 
+export 'reader.g.dart'
+    show VersionInfo; // Export VersionInfo class for use in ReaderCubit
+
 /// ReaderRH03 is a wrapper class that maps the method names
 /// used in the app (connect, disconnect) to the Pigeon-generated method names
 /// (init, dispose).
@@ -135,81 +138,108 @@ class ReaderRH03 {
   }
 
   // Convert the named parameters to positional parameters
-  Future<Map<String, dynamic>?> readTag({
-    required String password,
-    required int memBank,
-    required int address,
-    required int wordCount,
-    String? targetEpc,
-  }) async {
-    try {
-      final result = await _api.readTag(
-        password,
-        memBank,
-        address,
-        wordCount,
-        targetEpc,
-      );
+  // Read tag memory, write tag memory, lock tag, and kill tag methods
+  // are not implemented in the current version of the Pigeon API.
+  // They will be added in a future version when the API is updated.
 
-      if (result.success == true) {
-        return {
-          'data': result.data,
-          'success': result.success,
-          'errorMessage': result.errorMessage,
-        };
-      }
-      return null;
+  // Protocol-related methods
+
+  // Get versions
+  Future<pigeon.VersionInfo?> getVersions() async {
+    try {
+      return await _api.getVersions();
     } catch (e) {
-      log('ReaderRH03: readTag error: $e');
+      log('ReaderRH03: getVersions error: $e');
       return null;
     }
   }
 
-  // Convert the named parameters to positional parameters
-  Future<bool> writeTag({
-    required String password,
-    required int memBank,
-    required int address,
-    required int wordCount,
-    required String data,
-    String? targetEpc,
-  }) async {
+  // Get module type
+  Future<String?> getModuleType() async {
     try {
-      return await _api.writeTag(
-        password,
-        memBank,
-        address,
-        wordCount,
-        data,
-        targetEpc,
-      );
+      return await _api.getModuleType();
     } catch (e) {
-      log('ReaderRH03: writeTag error: $e');
+      log('ReaderRH03: getModuleType error: $e');
+      return null;
+    }
+  }
+
+  // Set session
+  Future<bool> setSession(int session) async {
+    try {
+      return await _api.setSession(session);
+    } catch (e) {
+      log('ReaderRH03: setSession error: $e');
       return false;
     }
   }
 
-  // Convert the named parameters to positional parameters
-  Future<bool> lockTag({
-    required String password,
-    required int memBank,
-    required int lockAction,
-    String? targetEpc,
-  }) async {
+  // Get session
+  Future<int?> getSession() async {
     try {
-      return await _api.lockTag(password, memBank, lockAction, targetEpc);
+      return await _api.getSession();
     } catch (e) {
-      log('ReaderRH03: lockTag error: $e');
+      log('ReaderRH03: getSession error: $e');
+      return null;
+    }
+  }
+
+  // Set dynamic target
+  Future<bool> setDynamicTarget(int value) async {
+    try {
+      return await _api.setDynamicTarget(value);
+    } catch (e) {
+      log('ReaderRH03: setDynamicTarget error: $e');
       return false;
     }
   }
 
-  // Convert the named parameters to positional parameters
-  Future<bool> killTag({required String password, String? targetEpc}) async {
+  // Set static target
+  Future<bool> setStaticTarget(int value) async {
     try {
-      return await _api.killTag(password, targetEpc);
+      return await _api.setStaticTarget(value);
     } catch (e) {
-      log('ReaderRH03: killTag error: $e');
+      log('ReaderRH03: setStaticTarget error: $e');
+      return false;
+    }
+  }
+
+  // Get target
+  Future<List<int>?> getTarget() async {
+    try {
+      return await _api.getTarget();
+    } catch (e) {
+      log('ReaderRH03: getTarget error: $e');
+      return null;
+    }
+  }
+
+  // Set inventory mode
+  Future<bool> setInventoryMode(int mode) async {
+    try {
+      return await _api.setInventoryMode(mode);
+    } catch (e) {
+      log('ReaderRH03: setInventoryMode error: $e');
+      return false;
+    }
+  }
+
+  // Set inventory TID
+  Future<bool> setInventoryTid(bool enabled) async {
+    try {
+      return await _api.setInventoryTid(enabled);
+    } catch (e) {
+      log('ReaderRH03: setInventoryTid error: $e');
+      return false;
+    }
+  }
+
+  // Get inventory TID mode
+  Future<bool?> getInventoryTidModel() async {
+    try {
+      return await _api.getInventoryTidModel();
+    } catch (e) {
+      log('ReaderRH03: getInventoryTidModel error: $e');
       return false;
     }
   }

@@ -1,76 +1,52 @@
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 
 class ToastService {
-  static void showSuccess(BuildContext context, String message) {
-    _showSnackBar(
-      context: context,
+  static void showSuccess(BuildContext? context, String message) {
+    _showToast(
       message: message,
       backgroundColor: Colors.green,
-      icon: Icons.check_circle,
+      textColor: Colors.white,
     );
   }
 
-  static void showError(BuildContext context, String message) {
-    _showSnackBar(
-      context: context,
+  static void showError(BuildContext? context, String message) {
+    _showToast(
       message: message,
       backgroundColor: Colors.red,
-      icon: Icons.error,
+      textColor: Colors.white,
     );
   }
 
-  static void showInfo(BuildContext context, String message) {
-    _showSnackBar(
-      context: context,
+  static void showInfo(BuildContext? context, String message) {
+    _showToast(
       message: message,
       backgroundColor: Colors.blue,
-      icon: Icons.info,
+      textColor: Colors.white,
     );
   }
 
-  static void showWarning(BuildContext context, String message) {
-    _showSnackBar(
-      context: context,
+  static void showWarning(BuildContext? context, String message) {
+    _showToast(
       message: message,
       backgroundColor: Colors.orange,
-      icon: Icons.warning,
+      textColor: Colors.white,
     );
   }
 
-  static void _showSnackBar({
-    required BuildContext context,
+  static void _showToast({
     required String message,
     required Color backgroundColor,
-    required IconData icon,
+    required Color textColor,
   }) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        backgroundColor: backgroundColor,
-        duration: const Duration(seconds: 3),
-        content: Row(
-          children: [
-            Icon(icon, color: Colors.white),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
-              ),
-            ),
-          ],
-        ),
-        action: SnackBarAction(
-          label: 'Dismiss',
-          textColor: Colors.white,
-          onPressed: () {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          },
-        ),
-      ),
+    Fluttertoast.showToast(
+      msg: message,
+      toastLength: Toast.LENGTH_LONG,
+      gravity: ToastGravity.BOTTOM,
+      timeInSecForIosWeb: 3,
+      backgroundColor: backgroundColor,
+      textColor: textColor,
+      fontSize: 16.0,
     );
   }
 }

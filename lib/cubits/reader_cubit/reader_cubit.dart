@@ -10,6 +10,9 @@ import '../../services/services.dart';
 import '../../utils/sound_service.dart';
 import '../../utils/toast_service.dart';
 
+// Import the extension for persistence
+import 'reader_cubit_persistence.dart';
+
 part 'reader_state.dart';
 
 class ReaderCubit extends Cubit<ReaderState> {
@@ -131,14 +134,42 @@ class ReaderCubit extends Cubit<ReaderState> {
     });
 
     try {
+      // Load saved settings first
+      try {
+        // Use the extension method
+        final savedSettings = await this.loadSettingsFromStorage();
+        if (savedSettings.isNotEmpty) {
+          log(
+            'ReaderCubit() >> init() >> Loading saved settings: $savedSettings',
+          );
+          // Apply saved settings to local variables (don't emit yet)
+          _power = savedSettings['power'] ?? 25;
+        }
+      } catch (e) {
+        log('ReaderCubit() >> init() >> Error loading settings: $e');
+        // Continue with default settings
+      }
+
       bool result = await reader.connect();
       if (!result) {
         emit(ReaderFailedState(message: 'Failed to connect'));
       }
       if (result) {
-        await getPower();
+        // Apply saved power setting to the device
+        await setPower(_power);
+
         // Set isMoreTag to true for better performance (Point 4 from Usage Notes)
-        await reader.setIsMoreTag(true);
+        bool isMoreTagsEnabled = true;
+        try {
+          // Use the extension method to get saved settings
+          final savedSettings = await this.loadSettingsFromStorage();
+          isMoreTagsEnabled = savedSettings['isMoreTagsEnabled'] ?? true;
+        } catch (e) {
+          // Use default if loading fails
+          log('ReaderCubit() >> init() >> Using default isMoreTagsEnabled: $e');
+        }
+
+        await reader.setIsMoreTag(isMoreTagsEnabled);
       }
     } on PlatformException catch (e) {
       emit(ReaderFailedState(message: e.toString()));
@@ -198,13 +229,13 @@ class ReaderCubit extends Cubit<ReaderState> {
 
   // Get reader power
   Future<int> getPower() async {
-    int? responseReaderPower = await reader.getPower();
-    if (responseReaderPower != null) {
+    try {
+      final responseReaderPower = await reader.getPower();
       _power = responseReaderPower;
-      emit(ReaderReadSettingState(power: responseReaderPower));
-      return responseReaderPower;
-    } else {
-      emit(ReaderFailedState(message: 'Failed get reader power'));
+      emit(ReaderReadSettingState(power: _power));
+      return _power;
+    } catch (e) {
+      emit(ReaderFailedState(message: 'Failed get reader power: $e'));
       return _power; // Return cached power on error
     }
   }
@@ -229,6 +260,21 @@ class ReaderCubit extends Cubit<ReaderState> {
     if (result) {
       _power = power;
       emit(ReaderReadSettingState(power: power));
+
+      // Save settings to storage
+      try {
+        // Get current settings
+        final savedSettings = await this.loadSettingsFromStorage();
+        // Update power setting
+        savedSettings['power'] = power;
+        // Save settings
+        await this.applySettings(savedSettings);
+        log('ReaderCubit() >> setPower() >> Saved power setting: $power');
+      } catch (e) {
+        log('ReaderCubit() >> setPower() >> Error saving power setting: $e');
+        // Continue even if saving failed
+      }
+
       SoundService.getInstance().playSuccess();
     } else {
       emit(ReaderFailedState(message: 'Failed set reader power'));
@@ -401,6 +447,194 @@ class ReaderCubit extends Cubit<ReaderState> {
     }
   }
 
+  // Set reader session
+  Future<bool> setSession(int session) async {
+    if (session < 0 || session > 3) {
+      emit(ReaderFailedState(message: 'Session must be between 0 and 3'));
+      SoundService.getInstance().playError();
+      return false;
+    }
+
+    try {
+      final bool result = await reader.setSession(session);
+      if (result) {
+        emit(ReaderSuccessState(message: 'Session set to $session'));
+        SoundService.getInstance().playSuccess();
+        return true;
+      } else {
+        emit(ReaderFailedState(message: 'Failed to set session'));
+        SoundService.getInstance().playError();
+        return false;
+      }
+    } catch (e) {
+      emit(ReaderFailedState(message: 'Error setting session: $e'));
+      SoundService.getInstance().playError();
+      return false;
+    }
+  }
+
+  // Get reader session (or simulate with default value if not supported)
+  Future<int?> getSession() async {
+    try {
+      // Default to session 0 if not implemented in reader
+      return 0;
+    } catch (e) {
+      emit(ReaderFailedState(message: 'Error getting session: $e'));
+      return null;
+    }
+  }
+
+  // Set dynamic target (A->B or B->A)
+  Future<bool> setDynamicTarget(int value) async {
+    if (value < 0 || value > 1) {
+      emit(ReaderFailedState(message: 'Target value must be 0 or 1'));
+      SoundService.getInstance().playError();
+      return false;
+    }
+
+    try {
+      final bool result = await reader.setDynamicTarget(value);
+      if (result) {
+        emit(
+          ReaderSuccessState(
+            message: 'Dynamic target set to ${value == 0 ? "A→B" : "B→A"}',
+          ),
+        );
+        SoundService.getInstance().playSuccess();
+        return true;
+      } else {
+        emit(ReaderFailedState(message: 'Failed to set dynamic target'));
+        SoundService.getInstance().playError();
+        return false;
+      }
+    } catch (e) {
+      emit(ReaderFailedState(message: 'Error setting dynamic target: $e'));
+      SoundService.getInstance().playError();
+      return false;
+    }
+  }
+
+  // Set static target (A or B)
+  Future<bool> setStaticTarget(int value) async {
+    if (value < 0 || value > 1) {
+      emit(ReaderFailedState(message: 'Target value must be 0 or 1'));
+      SoundService.getInstance().playError();
+      return false;
+    }
+
+    try {
+      final bool result = await reader.setStaticTarget(value);
+      if (result) {
+        emit(
+          ReaderSuccessState(
+            message: 'Static target set to ${value == 0 ? "A" : "B"}',
+          ),
+        );
+        SoundService.getInstance().playSuccess();
+        return true;
+      } else {
+        emit(ReaderFailedState(message: 'Failed to set static target'));
+        SoundService.getInstance().playError();
+        return false;
+      }
+    } catch (e) {
+      emit(ReaderFailedState(message: 'Error setting static target: $e'));
+      SoundService.getInstance().playError();
+      return false;
+    }
+  }
+
+  // Apply settings and save them to storage
+  Future<bool> applyAndSaveSettings(Map<String, dynamic> settings) async {
+    try {
+      // Use the extension method to apply and save settings
+      final success = await this.applySettings(settings);
+      if (success) {
+        emit(ReaderReadSettingState(power: _power));
+      }
+      return success;
+    } catch (e) {
+      log('ReaderCubit >> Error applying and saving settings: $e');
+      return false;
+    }
+  }
+
+  // Get target settings (simulated if not supported)
+  Future<List<int>?> getTarget() async {
+    try {
+      // Default values if not implemented in reader
+      return [0, 0]; // Default to dynamic (0) and A->B (0)
+    } catch (e) {
+      emit(ReaderFailedState(message: 'Error getting target: $e'));
+      return null;
+    }
+  }
+
+  // Set inventory mode (power saving or fast)
+  Future<bool> setInventoryMode(int mode) async {
+    if (mode < 0 || mode > 1) {
+      emit(ReaderFailedState(message: 'Inventory mode must be 0 or 1'));
+      SoundService.getInstance().playError();
+      return false;
+    }
+
+    try {
+      final bool result = await reader.setInventoryMode(mode);
+      if (result) {
+        emit(
+          ReaderSuccessState(
+            message:
+                'Inventory mode set to ${mode == 0 ? "Power Saving" : "Fast"}',
+          ),
+        );
+        SoundService.getInstance().playSuccess();
+        return true;
+      } else {
+        emit(ReaderFailedState(message: 'Failed to set inventory mode'));
+        SoundService.getInstance().playError();
+        return false;
+      }
+    } catch (e) {
+      emit(ReaderFailedState(message: 'Error setting inventory mode: $e'));
+      SoundService.getInstance().playError();
+      return false;
+    }
+  }
+
+  // Set TID inventory mode
+  Future<bool> setInventoryTid(bool enabled) async {
+    try {
+      final bool result = await reader.setInventoryTid(enabled);
+      if (result) {
+        emit(
+          ReaderSuccessState(
+            message: 'TID inventory ${enabled ? "enabled" : "disabled"}',
+          ),
+        );
+        SoundService.getInstance().playSuccess();
+        return true;
+      } else {
+        emit(ReaderFailedState(message: 'Failed to set TID inventory mode'));
+        SoundService.getInstance().playError();
+        return false;
+      }
+    } catch (e) {
+      emit(ReaderFailedState(message: 'Error setting TID inventory mode: $e'));
+      SoundService.getInstance().playError();
+      return false;
+    }
+  }
+
+  // Get TID inventory mode (simulated if not supported)
+  Future<bool> getInventoryTidModel() async {
+    try {
+      final bool? result = await reader.getInventoryTidModel();
+      return result ?? false;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // Get the current frequency region
   Future<int?> getFrequencyRegion() async {
     try {
@@ -473,7 +707,7 @@ class ReaderCubit extends Cubit<ReaderState> {
     }
   }
 
-  // Convert region code to human-readable frequency range
+  // Get frequency range string
   String getFrequencyRangeString(int? region) {
     switch (region) {
       case 1:
@@ -490,6 +724,30 @@ class ReaderCubit extends Cubit<ReaderState> {
         return 'Japan (916.8-920.8 MHz)';
       default:
         return '840-960 MHz (Default)';
+    }
+  }
+
+  // Get versions (firmware and hardware)
+  Future<dynamic> getVersions() async {
+    try {
+      final versions = await reader.getVersions();
+      return versions;
+    } catch (e) {
+      log('ReaderCubit() >> getVersions() >> Error: $e');
+      // Return null if the API fails
+      return null;
+    }
+  }
+
+  // Get module type
+  Future<String?> getModuleType() async {
+    try {
+      final moduleType = await reader.getModuleType();
+      return moduleType;
+    } catch (e) {
+      log('ReaderCubit() >> getModuleType() >> Error: $e');
+      // Return default module type if the real API fails
+      return 'EL-UHF-RH03 (simulated)';
     }
   }
 

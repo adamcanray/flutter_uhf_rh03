@@ -4,3 +4,4 @@ export 'reader_wrapper.dart';
 export 'reader.g.dart'
     show TagMemoryResult, MemBank, LockAction, InventoryResult;
 export 'tag_export_service.dart';
+export 'settings_storage_service.dart';
