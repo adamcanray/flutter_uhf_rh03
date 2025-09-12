@@ -243,8 +243,8 @@ class ReaderCubit extends Cubit<ReaderState> {
   // Set reader power
   Future<void> setPower(int power) async {
     log('ReaderCubit() >> setPower() >> power: $power');
-    if (power < 0 || power > 33) {
-      emit(ReaderFailedState(message: 'Power must be between 0 and 33'));
+    if (power < 5 || power > 33) {
+      emit(ReaderFailedState(message: 'Power must be between 5 and 33'));
       SoundService.getInstance().playError();
       return;
     }
