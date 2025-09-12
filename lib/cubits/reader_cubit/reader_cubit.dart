@@ -282,7 +282,7 @@ class ReaderCubit extends Cubit<ReaderState> {
     }
   }
 
-  // Simulate reading a tag's memory - this will be implemented in future
+  // Read a tag's memory using the reader
   Future<void> readTag(
     BuildContext context,
     String epc,
@@ -293,46 +293,234 @@ class ReaderCubit extends Cubit<ReaderState> {
   ) async {
     emit(ReaderLoadingState(message: 'Reading tag...'));
 
-    // This is just a mock implementation since the Pigeon API is not yet implemented
-    // In a future update, this would be replaced with actual API calls
-    await Future.delayed(const Duration(seconds: 1));
-
-    if (epc.isNotEmpty) {
-      emit(
-        ReaderTagReadSuccessState(data: 'MOCK DATA: ${epc.substring(0, 4)}'),
-      );
-      SoundService.getInstance().playSuccess();
-      ToastService.showSuccess(context, 'Tag read successfully');
-    } else {
+    if (epc.isEmpty) {
       emit(ReaderFailedState(message: 'Failed to read tag: No EPC provided'));
       SoundService.getInstance().playError();
       ToastService.showError(context, 'Failed to read tag: No EPC provided');
+      return;
+    }
+
+    try {
+      // Call the actual read implementation
+      final result = await reader.read(
+        password,
+        memBank,
+        address,
+        wordCount,
+        epc,
+      );
+
+      if (result != null && result.success == true && result.data != null) {
+        emit(ReaderTagReadSuccessState(data: result.data!));
+        SoundService.getInstance().playSuccess();
+        ToastService.showSuccess(context, 'Tag read successfully');
+      } else {
+        final errorMsg = result?.errorMessage ?? 'Unknown error';
+        emit(ReaderFailedState(message: 'Failed to read tag: $errorMsg'));
+        SoundService.getInstance().playError();
+        ToastService.showError(context, 'Failed to read tag: $errorMsg');
+      }
+    } catch (e) {
+      emit(ReaderFailedState(message: 'Failed to read tag: $e'));
+      SoundService.getInstance().playError();
+      ToastService.showError(context, 'Failed to read tag: $e');
     }
   }
 
-  // Simulate writing to a tag - this will be implemented in future
+  /// Writes data to a specific tag identified by its EPC.
+  ///
+  /// Note: wordCount parameter is automatically calculated from the data length
+  /// and doesn't need to be specified manually.
+  ///
+  /// Uses the SelectEntity filtering mechanism internally to ensure only
+  /// the tag with the matching EPC is written to.
+  ///
+  /// Parameters:
+  /// - epc: The Electronic Product Code of the tag to write
+  /// - password: Access password for the tag (usually "00000000")
+  /// - memBank: Memory bank to write (0=Reserved, 1=EPC, 2=TID, 3=User)
+  /// - address: Start address for writing (in words)
+  /// - data: The data to write (in hex format)
   Future<void> writeTag(
     String epc,
     String password,
     int memBank,
     int address,
-    int wordCount,
     String data,
   ) async {
     emit(ReaderLoadingState(message: 'Writing tag...'));
 
-    // This is just a mock implementation since the Pigeon API is not yet implemented
-    await Future.delayed(const Duration(seconds: 1));
-
-    if (epc.isNotEmpty && data.isNotEmpty) {
-      emit(ReaderTagWriteSuccessState());
-      SoundService.getInstance().playSuccess();
-    } else {
+    if (epc.isEmpty || data.isEmpty) {
       emit(
         ReaderFailedState(message: 'Failed to write tag: Missing EPC or data'),
       );
       SoundService.getInstance().playError();
+      return;
     }
+
+    try {
+      // Store current power level to restore later
+      final int currentPower = _power;
+
+      // Increase power for write operation (write requires more power than read)
+      if (currentPower < 30) {
+        await setPower(30); // Increase to 30 dBm for reliable writing
+        log(
+          'ReaderCubit: Temporarily increased power to 30 dBm for write operation',
+        );
+        // Add a small delay to allow power setting to take effect
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
+
+      // Format data as proper hex (ensure even length)
+      String formattedData = _ensureHexFormat(data);
+
+      // IMPORTANT: Pad data to ensure it's a multiple of 4 characters (2 bytes per word)
+      if (formattedData.length % 4 != 0) {
+        int padCount = 4 - (formattedData.length % 4);
+        formattedData = formattedData.padLeft(
+          formattedData.length + padCount,
+          '0',
+        );
+        log('ReaderCubit: Padded data to word boundary: $formattedData');
+      }
+
+      // Calculate correct word count based on data length (2 bytes per word)
+      // This is crucial - the native code expects wordCount to match data length
+      int calculatedWordCount =
+          formattedData.length ~/ 4; // 4 hex chars = 1 word (16 bits)
+
+      // Always use calculated wordCount to ensure it matches data length exactly
+      int wordCount = calculatedWordCount > 0 ? calculatedWordCount : 1;
+
+      // Format EPC as proper hex
+      String formattedEpc = _ensureHexFormat(epc);
+      log('EPC: $epc');
+      log('Formatted EPC: $formattedEpc');
+      log('Address: $address');
+      log('MemBank: $memBank');
+      log('WordCount: $wordCount (calculated from data length)');
+
+      // Ensure EPC is properly formatted for the reader hardware
+      // Standard EPC format is 96 bits (12 bytes = 24 hex chars)
+      // However, we must use exactly what's on the actual tag
+      // If the EPC is too short, we may need to pad it, but this depends on how
+      // the tag's EPC is actually stored
+
+      // For very short EPCs, make sure it's at least 8 hex chars (4 bytes)
+      // Most UHF RFID tags use at least this much for a valid EPC
+      // if (formattedEpc.length < 8) {
+      //   // Only pad if absolutely necessary
+      //   // Padding with zeros on the right maintains the prefix matching behavior
+      //   formattedEpc = formattedEpc.padRight(8, '0');
+      //   log('ReaderCubit: Padded very short EPC to minimum: $formattedEpc');
+      // }
+
+      log(
+        'ReaderCubit: Writing data: $formattedData to tag: $formattedEpc, memBank: $memBank, address: $address, wordCount: $wordCount',
+      );
+
+      // Single write attempt with specific EPC filtering
+      bool success = false;
+
+      // Try to read the tag first to verify it exists and is in range
+      try {
+        final readResult = await reader.read(
+          password,
+          memBank,
+          address,
+          1, // Just read one word to verify tag exists
+          formattedEpc,
+        );
+
+        if (readResult == null || readResult.success != true) {
+          log(
+            'ReaderCubit: Tag not found or not readable before write attempt',
+          );
+          // Wait a bit more before the write attempt
+          await Future.delayed(const Duration(milliseconds: 300));
+        } else {
+          log('ReaderCubit: Tag verified present before write attempt');
+        }
+      } catch (e) {
+        log('ReaderCubit: Error reading tag before write: $e');
+        // Continue anyway with the write attempt
+      }
+
+      // Perform the write operation with proper EPC filtering
+      try {
+        // Write with EPC parameter for specific tag targeting
+        success = await reader.write(
+          password,
+          memBank,
+          address,
+          wordCount,
+          formattedData,
+          formattedEpc, // This ensures only the tag with matching EPC is written to
+        );
+
+        if (success) {
+          log('ReaderCubit: Write successful with EPC filtering');
+        } else {
+          log('ReaderCubit: Write operation failed');
+        }
+
+        /* 
+        // Note: The following alternative method is commented out as requested
+        // because it could potentially write to an unintended tag
+        
+        if (!success) {
+          log('ReaderCubit: Trying alternative write method without specifying EPC');
+          success = await reader.write(
+            password,
+            memBank,
+            address,
+            wordCount,
+            formattedData,
+            '', // Empty EPC
+          );
+
+          if (success) {
+            log('ReaderCubit: Write successful with alternative method');
+          }
+        }
+        */
+      } catch (e) {
+        log('ReaderCubit: Error during write attempt: $e');
+      }
+
+      // Restore original power setting if we changed it
+      if (currentPower < 30) {
+        await setPower(currentPower);
+        log('ReaderCubit: Restored power to original level: $currentPower dBm');
+      }
+
+      if (success) {
+        emit(ReaderTagWriteSuccessState());
+        SoundService.getInstance().playSuccess();
+      } else {
+        emit(
+          ReaderFailedState(message: 'Failed to write tag: Operation failed'),
+        );
+        SoundService.getInstance().playError();
+      }
+    } catch (e) {
+      emit(ReaderFailedState(message: 'Failed to write tag: $e'));
+      SoundService.getInstance().playError();
+    }
+  }
+
+  // Helper method to ensure proper hex format
+  String _ensureHexFormat(String input) {
+    // Remove any non-hex characters
+    final cleanInput = input.replaceAll(RegExp(r'[^0-9A-Fa-f]'), '');
+
+    // Ensure even length (bytes must be pairs of hex chars)
+    if (cleanInput.length % 2 != 0) {
+      return '0$cleanInput';
+    }
+
+    return cleanInput;
   }
 
   // Simulate locking a tag - this will be implemented in future

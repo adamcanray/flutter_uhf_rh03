@@ -223,7 +223,23 @@ public class MainActivity extends FlutterActivity {
                 selectEntity = new SelectEntity();
                 selectEntity.setOption(SelectEntity.OPTION_EPC); // EPC area
                 selectEntity.setData(targetEpc);
-                selectEntity.setLength(targetEpc.length() * 4); // 4 bits per hex character
+                
+                // Set start address to 32 bits (4 bytes) for standard EPC memory
+                selectEntity.setAddress(32);
+                
+                // Calculate length in bits based on byte data
+                int lengthInBits = targetEpc.length() * 4;
+                // Ensure it's aligned to byte boundaries
+                if (lengthInBits % 8 != 0) {
+                    lengthInBits = ((lengthInBits / 8) + 1) * 8;
+                }
+                selectEntity.setLength(lengthInBits);
+                
+                // Log the SelectEntity details for debugging
+                Log.d("RFIDReader", "Read SelectEntity: Option=" + selectEntity.getOption() + 
+                       ", Address=" + selectEntity.getAddress() + 
+                       ", Length=" + selectEntity.getLength() + 
+                       ", Data=" + selectEntity.getData());
             }
             
             UHFReaderResult<String> result = uhfReader.read(
@@ -257,7 +273,17 @@ public class MainActivity extends FlutterActivity {
                 selectEntity.setOption(SelectEntity.OPTION_EPC); // EPC area
                 selectEntity.setData(targetEpc);
                 selectEntity.setLength(targetEpc.length() * 4); // 4 bits per hex character
+                // Set start address to 32 bits (4 bytes) for standard EPC memory
+                selectEntity.setAddress(32);
             }
+
+            // log details
+            Log.d("RFIDReader", "Write SelectEntity: Option=" + (selectEntity != null ? selectEntity.getOption() : "null") + 
+                   ", Address=" + (selectEntity != null ? selectEntity.getAddress() : "null") + 
+                   ", Length=" + (selectEntity != null ? selectEntity.getLength() : "null") + 
+                   ", Data=" + (selectEntity != null ? selectEntity.getData() : "null"));
+            Log.d("RFIDReader", "Write Data: " + data);
+            Log.d("RFIDReader", "Write MemBank: " + memBank + ", Address: " + address + ", WordCount: " + wordCount);
             
             UHFReaderResult<Boolean> result = uhfReader.write(
                 password,

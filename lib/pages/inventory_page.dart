@@ -437,20 +437,379 @@ class _InventoryPageState extends State<InventoryPage> {
   }
 
   void _showReadWriteDialog(BuildContext context, Tag tag, bool isRead) {
+    final TextEditingController dataController = TextEditingController();
+    final TextEditingController passwordController = TextEditingController(
+      text: '00000000',
+    );
+
+    // Memory bank selection
+    int selectedMemBank = 1; // Default to EPC (1)
+
+    // Address and word count controllers
+    final TextEditingController addressController = TextEditingController(
+      text: '2',
+    );
+    final TextEditingController wordCountController = TextEditingController(
+      text: '6',
+    );
+
+    // Password is required for reserved memory and for write operations
+    bool needsPassword = !isRead || selectedMemBank == 0;
+
+    // For write operations, initialize with current data if reading EPC
+    if (!isRead && selectedMemBank == 1) {
+      dataController.text = tag.epc;
+    }
+
     showDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(isRead ? 'Read Tag Memory' : 'Write Tag Memory'),
-          content: Text(
-            'This function is not implemented yet. It would allow you to ${isRead ? 'read from' : 'write to'} the tag with EPC: ${tag.epc}',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
-            ),
-          ],
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            // Update password visibility based on selected options
+            needsPassword = !isRead || selectedMemBank == 0;
+
+            return AlertDialog(
+              title: Text(isRead ? 'Read Tag Memory' : 'Write Tag Memory'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Tag EPC: ${tag.epc}',
+                      style: const TextStyle(fontFamily: 'monospace'),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Memory bank selection
+                    const Text('Memory Bank:'),
+                    DropdownButtonFormField<int>(
+                      value: selectedMemBank,
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 0, child: Text('Reserved')),
+                        DropdownMenuItem(value: 1, child: Text('EPC')),
+                        DropdownMenuItem(value: 2, child: Text('TID')),
+                        DropdownMenuItem(value: 3, child: Text('User')),
+                      ],
+                      onChanged: (value) {
+                        setState(() {
+                          selectedMemBank = value!;
+                          // Adjust word count based on memory bank
+                          if (value == 1) {
+                            // EPC
+                            wordCountController.text = '6';
+                            addressController.text = '2';
+                          } else if (value == 2) {
+                            // TID
+                            wordCountController.text = '4';
+                            addressController.text = '0';
+                          } else {
+                            wordCountController.text = '4';
+                            addressController.text = '0';
+                          }
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Address and word count
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Address (word):'),
+                              TextField(
+                                controller: addressController,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  border: OutlineInputBorder(),
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Word Count (Auto-calculated):'),
+                              TextField(
+                                controller: wordCountController,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  border: OutlineInputBorder(),
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  helperText: 'Calculated from data length',
+                                  helperStyle: TextStyle(fontSize: 10),
+                                ),
+                                readOnly: true, // Make it read-only since it's auto-calculated
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Password field (visible for reserved memory or write operations)
+                    if (needsPassword) ...[
+                      const Text('Password (Hex):'),
+                      TextField(
+                        controller: passwordController,
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          hintText: '00000000',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+
+                    // Data field (for write operations or to display read results)
+                    Text(isRead ? 'Read Result:' : 'Data to Write (Hex):'),
+                    TextField(
+                      controller: dataController,
+                      readOnly: isRead, // Read-only if this is a read operation
+                      maxLines: isRead ? 3 : 1,
+                      decoration: InputDecoration(
+                        border: const OutlineInputBorder(),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        hintText: isRead
+                            ? 'Data will appear here after reading...'
+                            : 'Enter data in hexadecimal format (e.g., 00010203)',
+                        helperText: isRead
+                            ? null
+                            : 'Use even number of hex chars (0-9, A-F). Each 4 chars = 1 word.',
+                        helperMaxLines: 3,
+                        filled: isRead,
+                        fillColor: isRead ? Colors.grey.withOpacity(0.1) : null,
+                      ),
+                      onChanged: isRead
+                          ? null
+                          : (value) {
+                              // Auto-update word count when data changes
+                              if (value.isNotEmpty) {
+                                final dataWords = value.length ~/ 4;
+                                if (dataWords > 0) {
+                                  wordCountController.text = dataWords
+                                      .toString();
+                                }
+                              }
+                            },
+                    ),
+
+                    // Additional instructions for reliable writing
+                    if (!isRead) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: Colors.blue.withOpacity(0.3),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text(
+                              'Tips for reliable writing:',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              '• Hold the tag steady and close to the reader',
+                            ),
+                            Text(
+                              '• Ensure data is valid hexadecimal (0-9, A-F)',
+                            ),
+                            Text(
+                              '• Word count must match data length (2 hex chars = 1 byte, 4 hex chars = 1 word)',
+                            ),
+                            Text(
+                              '• For best results, use higher power settings',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    // Get the ReaderCubit instance
+                    final readerCubit = context.read<ReaderCubit>();
+
+                    // Convert input fields to appropriate types
+                    final password = passwordController.text;
+                    final address = int.tryParse(addressController.text) ?? 0;
+                    int wordCount = int.tryParse(wordCountController.text) ?? 0;
+
+                    if (isRead) {
+                      // Perform tag read operation
+                      readerCubit.readTag(
+                        context,
+                        tag.epc,
+                        password,
+                        selectedMemBank,
+                        address,
+                        wordCount,
+                      );
+
+                      // Listen for state changes to update the UI
+                      readerCubit.stream.listen((state) {
+                        if (state is ReaderTagReadSuccessState) {
+                          dataController.text = state.data;
+                        }
+                      });
+                    } else {
+                      // Perform tag write operation
+                      final data = dataController.text.trim();
+
+                      // Validate data input
+                      if (data.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Data cannot be empty')),
+                        );
+                        return;
+                      }
+
+                      // Check if data is valid hex
+                      final RegExp hexRegExp = RegExp(r'^[0-9A-Fa-f]+$');
+                      if (!hexRegExp.hasMatch(data)) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Data must contain only hexadecimal characters (0-9, A-F)',
+                            ),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                        return;
+                      }
+
+                      // Check if data length is even (hex bytes must be pairs)
+                      if (data.length % 2 != 0) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Data length must be even (each byte is 2 hex characters)',
+                            ),
+                            backgroundColor: Colors.orange,
+                          ),
+                        );
+                        return;
+                      }
+
+                      // Verify word count matches data length
+                      final int dataWords =
+                          data.length ~/ 4; // 4 hex chars = 1 word (16 bits)
+
+                      if (wordCount <= 0) {
+                        // Automatically adjust wordCount to match data length
+                        wordCountController.text = dataWords.toString();
+                        wordCount = dataWords;
+                      } else if (wordCount > dataWords) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Word count ($wordCount) exceeds data length ($dataWords words). '
+                              'Adjusting to $dataWords.',
+                            ),
+                            backgroundColor: Colors.orange,
+                          ),
+                        );
+                        wordCountController.text = dataWords.toString();
+                        wordCount = dataWords;
+                      }
+
+                      // Show a confirmation dialog for destructive write operations
+                      if (selectedMemBank == 0 || selectedMemBank == 1) {
+                        final bool confirm =
+                            await showDialog(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                title: const Text('Confirm Write Operation'),
+                                content: Text(
+                                  'Writing to ${selectedMemBank == 0 ? 'Reserved' : 'EPC'} memory may '
+                                  'permanently change tag identification. Are you sure you want to proceed?',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(context, false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  FilledButton(
+                                    onPressed: () =>
+                                        Navigator.pop(context, true),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: Colors.red,
+                                    ),
+                                    child: const Text('Proceed'),
+                                  ),
+                                ],
+                              ),
+                            ) ??
+                            false;
+
+                        if (!confirm) return;
+                      }
+
+                      // Call the write method
+                      await readerCubit.writeTag(
+                        tag.epc,
+                        password,
+                        selectedMemBank,
+                        address,
+                        data, // wordCount parameter removed as it's calculated from data length
+                      );
+
+                      // Close the dialog after write operation is complete
+                      if (context.mounted) {
+                        Navigator.pop(context);
+                      }
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                  ),
+                  child: Text(isRead ? 'Read' : 'Write'),
+                ),
+              ],
+            );
+          },
         );
       },
     );

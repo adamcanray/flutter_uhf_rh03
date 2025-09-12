@@ -395,23 +395,40 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       const SizedBox(height: 24),
 
-                      // Power slider
-                      Slider(
-                        value: _currentPower,
-                        min: 0,
-                        max: 33,
-                        divisions: 33,
-                        label: '${_currentPower.round()} dBm',
-                        onChanged: changePower,
+                      // Power dropdown
+                      DropdownButtonFormField<int>(
+                        value: _currentPower.round(),
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          labelText: 'Select Power Level',
+                          hintText: 'Select power level in dBm',
+                        ),
+                        onChanged: (newValue) {
+                          setState(() {
+                            _currentPower = newValue!.toDouble();
+                          });
+                        },
+                        items: List.generate(29, (index) => index + 5).map((
+                          power,
+                        ) {
+                          return DropdownMenuItem<int>(
+                            value: power,
+                            child: Text('$power dBm'),
+                          );
+                        }).toList(),
                       ),
 
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
-                          Text('0 dBm'),
-                          Text('16 dBm'),
-                          Text('33 dBm'),
-                        ],
+                      const SizedBox(height: 8),
+
+                      Text(
+                        'Recommended power range: 5-33 dBm',
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
                       ),
 
                       const SizedBox(height: 16),

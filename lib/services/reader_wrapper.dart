@@ -139,8 +139,69 @@ class ReaderRH03 {
 
   // Convert the named parameters to positional parameters
   // Read tag memory, write tag memory, lock tag, and kill tag methods
-  // are not implemented in the current version of the Pigeon API.
-  // They will be added in a future version when the API is updated.
+  // are implemented in the current version of the Pigeon API.
+
+  // Tag read/write operations
+  Future<pigeon.TagMemoryResult?> read(
+    String password,
+    int memBank,
+    int address,
+    int wordCount,
+    String? targetEpc,
+  ) async {
+    try {
+      return await _api.read(password, memBank, address, wordCount, targetEpc);
+    } catch (e) {
+      log('ReaderRH03: read error: $e');
+      return null;
+    }
+  }
+
+  Future<bool> write(
+    String password,
+    int memBank,
+    int address,
+    int wordCount,
+    String data,
+    String? targetEpc,
+  ) async {
+    try {
+      return await _api.write(
+        password,
+        memBank,
+        address,
+        wordCount,
+        data,
+        targetEpc,
+      );
+    } catch (e) {
+      log('ReaderRH03: write error: $e');
+      return false;
+    }
+  }
+
+  Future<bool> lock(
+    String password,
+    int memBank,
+    int lockAction,
+    String? targetEpc,
+  ) async {
+    try {
+      return await _api.lock(password, memBank, lockAction, targetEpc);
+    } catch (e) {
+      log('ReaderRH03: lock error: $e');
+      return false;
+    }
+  }
+
+  Future<bool> kill(String password, String? targetEpc) async {
+    try {
+      return await _api.kill(password, targetEpc);
+    } catch (e) {
+      log('ReaderRH03: kill error: $e');
+      return false;
+    }
+  }
 
   // Protocol-related methods
 
