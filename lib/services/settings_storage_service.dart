@@ -89,6 +89,13 @@ class SettingsStorageService {
       'baudRate': 115200,
       'actionEndpoint': '',
       'actionKey': '',
+      'rfLinkMode': 2,
+      'frequencyPoint': 902750,
+      'inventoryMode': 0,
+      'session': 0,
+      'inventoryTarget': 0,
+      'targetFlag': 0,
+      'inventoryTid': false,
     };
   }
 

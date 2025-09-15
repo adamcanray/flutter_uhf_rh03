@@ -29,10 +29,22 @@ class _SettingsPageState extends State<SettingsPage> {
   int _inventoryMode = 0; // 0 = power saving, 1 = fast
   bool _inventoryTid = false; // Whether to include TID in inventory
 
-  // Version information
-  String _firmwareVersion = "Unknown";
-  String _hardwareVersion = "Unknown";
-  String _moduleType = "EL-UHF-RH03";
+  // Frequency point settings
+  int _frequencyPoint = 902750;
+  List<String> _frequencyPointOptions = [];
+
+  // RF Link mode
+  int _rfLinkMode = 2;
+  // _rfLinkModeOptions removed as it's not used
+
+  // Baud rate settings
+  int _baudRate = 115200;
+  final List<int> _baudRateOptions = [9600, 19200, 38400, 57600, 115200];
+
+  // Version information - these were removed as they're not used
+  // String _firmwareVersion = "Unknown";
+  // String _hardwareVersion = "Unknown";
+  // String _moduleType = "EL-UHF-RH03";
 
   final List<String> _availableRegions = [
     'USA（902-928）',
@@ -50,11 +62,11 @@ class _SettingsPageState extends State<SettingsPage> {
     'S3 - Persistence indefinite',
   ];
 
-  // Inventory mode options
-  final List<String> _inventoryModeOptions = [
-    'Power Saving - Longer battery life',
-    'Fast Mode - Better performance',
-  ];
+  // Inventory mode options - removed as unused
+  // final List<String> _inventoryModeOptions = [
+  //   'Power Saving - Longer battery life',
+  //   'Fast Mode - Better performance',
+  // ];
 
   @override
   void dispose() {
@@ -80,9 +92,12 @@ class _SettingsPageState extends State<SettingsPage> {
         setState(() {
           _actionEndpointController.text = settings['actionEndpoint'] ?? '';
           _actionKeyController.text = settings['actionKey'] ?? '';
+          _baudRate = settings['baudRate'] ?? 115200;
+          _rfLinkMode = settings['rfLinkMode'] ?? 2;
+          _frequencyPoint = settings['frequencyPoint'] ?? 902750;
         });
       } catch (e) {
-        debugPrint('Error loading action endpoint settings: $e');
+        debugPrint('Error loading settings: $e');
       }
 
       // Get power setting
@@ -93,6 +108,9 @@ class _SettingsPageState extends State<SettingsPage> {
         final region = await _readerCubit.reader.getFrequencyRegion();
         if (region != null) {
           _updateRegionFromCode(region.toInt());
+
+          // Load appropriate frequency point options based on region
+          _loadFrequencyPointOptions(region.toInt());
         }
       } catch (e) {
         debugPrint('Error loading frequency region: $e');
@@ -135,14 +153,26 @@ class _SettingsPageState extends State<SettingsPage> {
         debugPrint('Error loading TID setting: $e');
       }
 
+      // Get RF Link mode
+      try {
+        // Native method not available, so we use saved setting
+        debugPrint('Using saved RF Link mode: $_rfLinkMode');
+      } catch (e) {
+        debugPrint('Error loading RF Link mode: $e');
+      }
+
       // Get versions
       try {
         final versions = await _readerCubit.reader.getVersions();
         if (versions != null) {
-          setState(() {
-            _firmwareVersion = versions.firmwareVersion ?? "Unknown";
-            _hardwareVersion = versions.hardwareVersion ?? "Unknown";
-          });
+          // We're no longer storing the version info in state variables
+          // Just log them for debugging purposes
+          debugPrint(
+            'Firmware Version: ${versions.firmwareVersion ?? "Unknown"}',
+          );
+          debugPrint(
+            'Hardware Version: ${versions.hardwareVersion ?? "Unknown"}',
+          );
         }
       } catch (e) {
         debugPrint('Error loading versions: $e');
@@ -152,9 +182,8 @@ class _SettingsPageState extends State<SettingsPage> {
       try {
         final moduleType = await _readerCubit.reader.getModuleType();
         if (moduleType != null) {
-          setState(() {
-            _moduleType = moduleType;
-          });
+          // Just log the module type for debugging purposes
+          debugPrint('Module Type: $moduleType');
         }
       } catch (e) {
         debugPrint('Error loading module type: $e');
@@ -200,6 +229,49 @@ class _SettingsPageState extends State<SettingsPage> {
     });
   }
 
+  // Load frequency point options based on selected region
+  void _loadFrequencyPointOptions(int regionCode) {
+    List<String> options = [];
+
+    switch (regionCode) {
+      case 1: // CN1 (920-925)
+        for (int i = 920250; i <= 924750; i += 250) {
+          options.add('$i kHz');
+        }
+        break;
+      case 2: // USA (902-928)
+        for (int i = 902250; i <= 927750; i += 250) {
+          options.add('$i kHz');
+        }
+        break;
+      case 8: // EUR (865-867)
+        for (int i = 865100; i <= 867900; i += 200) {
+          options.add('$i kHz');
+        }
+        break;
+      case 10: // CN2 (840-845)
+        for (int i = 840250; i <= 844750; i += 250) {
+          options.add('$i kHz');
+        }
+        break;
+      case 255: // All (840-960)
+      default:
+        for (int i = 902250; i <= 927750; i += 250) {
+          options.add('$i kHz');
+        }
+        break;
+    }
+
+    setState(() {
+      _frequencyPointOptions = options;
+
+      // Set a default frequency point for this region if one isn't already set
+      if (!options.contains('$_frequencyPoint kHz')) {
+        _frequencyPoint = int.parse(options[0].split(' ')[0]);
+      }
+    });
+  }
+
   // Convert human-readable region to code for reader
   int _getRegionCode(String region) {
     switch (region) {
@@ -218,101 +290,21 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  // Save region setting to reader
-  Future<void> _setFrequencyRegion(String region) async {
-    final int regionCode = _getRegionCode(region);
+  // Set frequency point was here (removed as it's not referenced)
 
-    try {
-      final result = await _readerCubit.reader.setFrequencyRegion(regionCode);
-      if (result) {
-        ToastService.showSuccess(context, "Region set to $region");
-      } else {
-        ToastService.showError(context, "Failed to set region");
-      }
-    } catch (e) {
-      ToastService.showError(context, "Error: $e");
-    }
-  }
+  // Set RF Link mode was here (removed as it's not referenced)
 
-  // Save session setting to reader
-  Future<void> _setSession(int session) async {
-    try {
-      final result = await _readerCubit.reader.setSession(session);
-      if (result) {
-        ToastService.showSuccess(context, "Session set to S$session");
-      } else {
-        ToastService.showError(context, "Failed to set session");
-      }
-    } catch (e) {
-      ToastService.showError(context, "Error: $e");
-    }
-  }
+  // Set baud rate was here (removed as it's not referenced)
 
-  // Save inventory mode setting to reader
-  Future<void> _setInventoryMode(int mode) async {
-    try {
-      final result = await _readerCubit.reader.setInventoryMode(mode);
-      if (result) {
-        ToastService.showSuccess(
-          context,
-          "Inventory mode set to ${mode == 0 ? 'Power Saving' : 'Fast'}",
-        );
-      } else {
-        ToastService.showError(context, "Failed to set inventory mode");
-      }
-    } catch (e) {
-      ToastService.showError(context, "Error: $e");
-    }
-  }
+  // Save region setting to reader was here (removed as it's not referenced)
 
-  // Save target settings to reader
-  Future<void> _setTarget(int isStatic, int value) async {
-    try {
-      bool result;
-      if (isStatic == 0) {
-        // Dynamic target (A->B or B->A)
-        result = await _readerCubit.reader.setDynamicTarget(value);
-        if (result) {
-          ToastService.showSuccess(
-            context,
-            "Target set to ${value == 0 ? 'A→B' : 'B→A'}",
-          );
-        }
-      } else {
-        // Static target (A or B)
-        result = await _readerCubit.reader.setStaticTarget(value);
-        if (result) {
-          ToastService.showSuccess(
-            context,
-            "Target set to ${value == 0 ? 'A' : 'B'}",
-          );
-        }
-      }
+  // Save session setting to reader was here (removed as it's not referenced)
 
-      if (!result) {
-        ToastService.showError(context, "Failed to set target");
-      }
-    } catch (e) {
-      ToastService.showError(context, "Error: $e");
-    }
-  }
+  // Save inventory mode setting to reader was here (removed as it's not referenced)
 
-  // Toggle TID inclusion in inventory
-  Future<void> _setInventoryTid(bool enabled) async {
-    try {
-      final result = await _readerCubit.reader.setInventoryTid(enabled);
-      if (result) {
-        ToastService.showSuccess(
-          context,
-          "TID inventory ${enabled ? 'enabled' : 'disabled'}",
-        );
-      } else {
-        ToastService.showError(context, "Failed to set TID inventory mode");
-      }
-    } catch (e) {
-      ToastService.showError(context, "Error: $e");
-    }
-  }
+  // Save target settings to reader was here (removed as it's not referenced)
+
+  // Toggle TID inclusion in inventory was here (removed as it's not referenced)
 
   // Save API endpoint settings to storage
   Future<void> _saveApiSettings() async {
@@ -373,6 +365,32 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               _buildDeviceInfoCard(),
               const SizedBox(height: 24),
+
+              // DEVICE SETTINGS SECTION
+              Container(
+                padding: EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.settings_input_antenna,
+                      color: theme.colorScheme.primary,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'DEVICE SETTINGS',
+                      style: theme.textTheme.titleMedium!.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
 
               // Power settings
               _buildSectionTitle(context, 'Transmit Power'),
@@ -497,12 +515,35 @@ class _SettingsPageState extends State<SettingsPage> {
                             horizontal: 16,
                             vertical: 12,
                           ),
+                          labelText: 'Select Region',
                         ),
                         onChanged: (newValue) {
                           setState(() {
                             _selectedRegion = newValue!;
                           });
-                          // TODO: Implement region change in ReaderCubit
+
+                          // Update frequency region on device
+                          final regionCode = _getRegionCode(_selectedRegion);
+                          _readerCubit.reader
+                              .setFrequencyRegion(regionCode)
+                              .then((success) {
+                                if (success) {
+                                  // Update frequency point options for this region
+                                  _loadFrequencyPointOptions(regionCode);
+                                  ToastService.showSuccess(
+                                    context,
+                                    "Region set to $_selectedRegion",
+                                  );
+                                } else {
+                                  ToastService.showError(
+                                    context,
+                                    "Failed to set region",
+                                  );
+                                }
+                              })
+                              .catchError((e) {
+                                ToastService.showError(context, "Error: $e");
+                              });
                         },
                         items: _availableRegions.map((region) {
                           return DropdownMenuItem<String>(
@@ -526,8 +567,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
 
-              // Sound Settings
-              _buildSectionTitle(context, 'Sound Settings'),
+              // Frequency Point Settings
+              _buildSectionTitle(context, 'Frequency Point'),
               Card(
                 margin: const EdgeInsets.only(bottom: 16),
                 child: Padding(
@@ -535,49 +576,204 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Enable Sounds'),
-                          Switch(
-                            value: _isSoundEnabled,
-                            onChanged: (value) {
-                              setState(() {
-                                _isSoundEnabled = value;
-                              });
-                              // Update sound service
-                              if (value) {
-                                SoundService.getInstance().enable();
-                              } else {
-                                SoundService.getInstance().disable();
-                              }
-                              ToastService.showSuccess(
-                                context,
-                                "Sounds ${value ? 'enabled' : 'disabled'}",
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
                       Text(
-                        'When enabled, the app will play sounds for tag scans, successful operations, and errors.',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        'Current Point: $_frequencyPoint kHz',
+                        style: theme.textTheme.titleMedium,
                       ),
                       const SizedBox(height: 16),
-                      OutlinedButton.icon(
-                        onPressed: _isSoundEnabled
-                            ? () {
-                                Navigator.push(
+
+                      if (_frequencyPointOptions.isNotEmpty)
+                        DropdownButtonFormField<String>(
+                          value: '$_frequencyPoint kHz',
+                          decoration: InputDecoration(
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            labelText: 'Select Frequency Point',
+                          ),
+                          onChanged: (newValue) {
+                            // Save frequency point setting
+                            final pointValue = int.parse(
+                              newValue!.split(' ')[0],
+                            );
+
+                            // Use ReaderCubit to set and save
+                            SettingsStorageService.getInstance().then((
+                              service,
+                            ) {
+                              service.loadDeviceSettings().then((settings) {
+                                settings['frequencyPoint'] = pointValue;
+                                service.saveDeviceSettings(settings);
+
+                                setState(() {
+                                  _frequencyPoint = pointValue;
+                                });
+
+                                ToastService.showSuccess(
                                   context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const SoundTestPage(),
-                                  ),
+                                  "Frequency point set to $pointValue kHz",
                                 );
-                              }
-                            : null,
-                        icon: const Icon(Icons.volume_up),
-                        label: const Text('Test Sounds'),
+                              });
+                            });
+                          },
+                          items: _frequencyPointOptions.map((point) {
+                            return DropdownMenuItem<String>(
+                              value: point,
+                              child: Text(point),
+                            );
+                          }).toList(),
+                        )
+                      else
+                        Text(
+                          'No frequency points available for the selected region',
+                        ),
+
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Specific frequency point within the selected region. This should be changed only if required for specific environments.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // RF Link Settings
+              _buildSectionTitle(context, 'RF Link Mode'),
+              Card(
+                margin: const EdgeInsets.only(bottom: 16),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Current RF Link Mode: $_rfLinkMode',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 16),
+
+                      DropdownButtonFormField<int>(
+                        value: _rfLinkMode,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          labelText: 'Select RF Link Mode',
+                        ),
+                        onChanged: (newValue) {
+                          // Save RF Link mode
+                          SettingsStorageService.getInstance().then((service) {
+                            service.loadDeviceSettings().then((settings) {
+                              settings['rfLinkMode'] = newValue!;
+                              service.saveDeviceSettings(settings);
+
+                              setState(() {
+                                _rfLinkMode = newValue;
+                              });
+
+                              ToastService.showSuccess(
+                                context,
+                                "RF Link mode set to Mode $newValue",
+                              );
+                            });
+                          });
+                        },
+                        items: [0, 1, 2, 3].map((mode) {
+                          return DropdownMenuItem<int>(
+                            value: mode,
+                            child: Text('Mode $mode'),
+                          );
+                        }).toList(),
+                      ),
+
+                      const SizedBox(height: 16),
+                      const Text(
+                        'RF Link mode affects the communication protocol between the reader and tags. Change only if advised.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Baud Rate Settings
+              _buildSectionTitle(context, 'Baud Rate'),
+              Card(
+                margin: const EdgeInsets.only(bottom: 16),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Current Baud Rate: $_baudRate',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 16),
+
+                      DropdownButtonFormField<int>(
+                        value: _baudRate,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          labelText: 'Select Baud Rate',
+                        ),
+                        onChanged: (newValue) {
+                          // Save Baud Rate
+                          SettingsStorageService.getInstance().then((service) {
+                            service.loadDeviceSettings().then((settings) {
+                              settings['baudRate'] = newValue!;
+                              service.saveDeviceSettings(settings);
+
+                              setState(() {
+                                _baudRate = newValue;
+                              });
+
+                              ToastService.showSuccess(
+                                context,
+                                "Baud rate set to $newValue bps",
+                              );
+                            });
+                          });
+                        },
+                        items: _baudRateOptions.map((rate) {
+                          return DropdownMenuItem<int>(
+                            value: rate,
+                            child: Text('$rate bps'),
+                          );
+                        }).toList(),
+                      ),
+
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Baud rate controls the communication speed with the reader. Default is 115200 bps.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                          fontStyle: FontStyle.italic,
+                        ),
                       ),
                     ],
                   ),
@@ -830,6 +1026,90 @@ class _SettingsPageState extends State<SettingsPage> {
                             },
                           ),
                         ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // APP SETTINGS SECTION
+              Container(
+                padding: EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.app_settings_alt,
+                      color: theme.colorScheme.primary,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'APP SETTINGS',
+                      style: theme.textTheme.titleMedium!.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Sound Settings
+              _buildSectionTitle(context, 'Sound Settings'),
+              Card(
+                margin: const EdgeInsets.only(bottom: 16),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Enable Sounds'),
+                          Switch(
+                            value: _isSoundEnabled,
+                            onChanged: (value) {
+                              setState(() {
+                                _isSoundEnabled = value;
+                              });
+                              // Update sound service
+                              if (value) {
+                                SoundService.getInstance().enable();
+                              } else {
+                                SoundService.getInstance().disable();
+                              }
+                              ToastService.showSuccess(
+                                context,
+                                "Sounds ${value ? 'enabled' : 'disabled'}",
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'When enabled, the app will play sounds for tag scans, successful operations, and errors.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: _isSoundEnabled
+                            ? () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => const SoundTestPage(),
+                                  ),
+                                );
+                              }
+                            : null,
+                        icon: const Icon(Icons.volume_up),
+                        label: const Text('Test Sounds'),
                       ),
                     ],
                   ),

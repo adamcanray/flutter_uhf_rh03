@@ -379,6 +379,61 @@ class _InventoryPageState extends State<InventoryPage> {
                                 fontWeight: FontWeight.w500,
                               ),
                         ),
+
+                        // Show TID if available and inventoryTid is enabled in settings
+                        FutureBuilder<Map<String, dynamic>>(
+                          future: SettingsStorageService.getInstance().then(
+                            (service) => service.loadDeviceSettings(),
+                          ),
+                          builder: (context, snapshot) {
+                            // Show TID if setting is enabled and tag has TID
+                            final bool showTid =
+                                snapshot.hasData &&
+                                (snapshot.data?['inventoryTid'] == true) &&
+                                tag.tid != null &&
+                                tag.tid!.isNotEmpty;
+
+                            if (showTid) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.fingerprint,
+                                        size: 18,
+                                        color: colorScheme.tertiary,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'TID',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: colorScheme.tertiary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    tag.tid!,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium!
+                                        .copyWith(
+                                          fontFamily: 'monospace',
+                                          fontWeight: FontWeight.w500,
+                                          fontSize: 13,
+                                        ),
+                                  ),
+                                ],
+                              );
+                            }
+
+                            return const SizedBox.shrink(); // Don't show TID section
+                          },
+                        ),
                       ],
                     ),
                   ),

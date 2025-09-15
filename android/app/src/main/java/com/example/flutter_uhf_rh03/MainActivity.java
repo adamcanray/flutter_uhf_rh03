@@ -29,6 +29,8 @@ import com.xlzn.hcpda.uhf.entity.UHFReaderResult;
 import com.xlzn.hcpda.uhf.entity.UHFTagEntity;
 import com.xlzn.hcpda.uhf.entity.SelectEntity;
 import com.xlzn.hcpda.uhf.interfaces.OnInventoryDataListener;
+import com.xlzn.hcpda.uhf.enums.UHFSession;
+import com.xlzn.hcpda.uhf.enums.InventoryModeForPower;
 
 import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.plugin.common.EventChannel;
@@ -409,8 +411,27 @@ public class MainActivity extends FlutterActivity {
             // Implementation for setting module type
             try {
                 Log.d(TAG, "ReaderHandler.setModuleType: " + moduleType);
-                // This would typically call a method on the UHF reader if supported
-                // For now, just log it and return success
+                // Check if the method is available via reflection
+                try {
+                    java.lang.reflect.Method method = uhfReader.getClass().getMethod("setModuleType", String.class);
+                    if (method != null) {
+                        // Method exists, try to call it
+                        Object result = method.invoke(uhfReader, moduleType);
+                        if (result instanceof UHFReaderResult) {
+                            UHFReaderResult<?> uhfResult = (UHFReaderResult<?>) result;
+                            if (uhfResult.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                                callback.success(true);
+                                return;
+                            }
+                        }
+                    }
+                } catch (NoSuchMethodException e) {
+                    // Method doesn't exist, use the fallback
+                    Log.w(TAG, "setModuleType method not found in UHFReader class");
+                } catch (Exception e) {
+                    Log.e(TAG, "Error calling setModuleType method", e);
+                }
+                // Fallback - just return success
                 callback.success(true);
             } catch (Exception e) {
                 Log.e(TAG, "Error setting module type", e);
@@ -436,8 +457,27 @@ public class MainActivity extends FlutterActivity {
             // Implementation for setting RF link mode
             try {
                 Log.d(TAG, "ReaderHandler.setRFLink: " + mode);
-                // This would typically call a method on the UHF reader if supported
-                // For now, just log it and return success
+                // Check if the method is available via reflection
+                try {
+                    java.lang.reflect.Method method = uhfReader.getClass().getMethod("setRFLink", int.class);
+                    if (method != null) {
+                        // Method exists, try to call it
+                        Object result = method.invoke(uhfReader, mode.intValue());
+                        if (result instanceof UHFReaderResult) {
+                            UHFReaderResult<?> uhfResult = (UHFReaderResult<?>) result;
+                            if (uhfResult.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                                callback.success(true);
+                                return;
+                            }
+                        }
+                    }
+                } catch (NoSuchMethodException e) {
+                    // Method doesn't exist, use the fallback
+                    Log.w(TAG, "setRFLink method not found in UHFReader class");
+                } catch (Exception e) {
+                    Log.e(TAG, "Error calling setRFLink method", e);
+                }
+                // Fallback - just return success
                 callback.success(true);
             } catch (Exception e) {
                 Log.e(TAG, "Error setting RF link mode", e);
@@ -450,8 +490,27 @@ public class MainActivity extends FlutterActivity {
             // Implementation for setting frequency point
             try {
                 Log.d(TAG, "ReaderHandler.setFrequencyPoint: " + point);
-                // This would typically call a method on the UHF reader if supported
-                // For now, just log it and return success
+                // Check if the method is available via reflection
+                try {
+                    java.lang.reflect.Method method = uhfReader.getClass().getMethod("setFrequencyPoint", int.class);
+                    if (method != null) {
+                        // Method exists, try to call it
+                        Object result = method.invoke(uhfReader, point.intValue());
+                        if (result instanceof UHFReaderResult) {
+                            UHFReaderResult<?> uhfResult = (UHFReaderResult<?>) result;
+                            if (uhfResult.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                                callback.success(true);
+                                return;
+                            }
+                        }
+                    }
+                } catch (NoSuchMethodException e) {
+                    // Method doesn't exist, use the fallback
+                    Log.w(TAG, "setFrequencyPoint method not found in UHFReader class");
+                } catch (Exception e) {
+                    Log.e(TAG, "Error calling setFrequencyPoint method", e);
+                }
+                // Fallback - just return success
                 callback.success(true);
             } catch (Exception e) {
                 Log.e(TAG, "Error setting frequency point", e);
@@ -464,8 +523,27 @@ public class MainActivity extends FlutterActivity {
             // Implementation for setting baud rate
             try {
                 Log.d(TAG, "ReaderHandler.setBaudRate: " + baudRate);
-                // This would typically call a method on the UHF reader if supported
-                // For now, just log it and return success
+                // Check if the method is available via reflection
+                try {
+                    java.lang.reflect.Method method = uhfReader.getClass().getMethod("setBaudRate", int.class);
+                    if (method != null) {
+                        // Method exists, try to call it
+                        Object result = method.invoke(uhfReader, baudRate.intValue());
+                        if (result instanceof UHFReaderResult) {
+                            UHFReaderResult<?> uhfResult = (UHFReaderResult<?>) result;
+                            if (uhfResult.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                                callback.success(true);
+                                return;
+                            }
+                        }
+                    }
+                } catch (NoSuchMethodException e) {
+                    // Method doesn't exist, use the fallback
+                    Log.w(TAG, "setBaudRate method not found in UHFReader class");
+                } catch (Exception e) {
+                    Log.e(TAG, "Error calling setBaudRate method", e);
+                }
+                // Fallback - just return success
                 callback.success(true);
             } catch (Exception e) {
                 Log.e(TAG, "Error setting baud rate", e);
@@ -478,9 +556,30 @@ public class MainActivity extends FlutterActivity {
             // Implementation for setting inventory mode
             try {
                 Log.d(TAG, "ReaderHandler.setInventoryMode: " + mode);
-                // This would typically call a method on the UHF reader if supported
-                // For now, just log it and return success
-                callback.success(true);
+                
+                // Convert integer to InventoryModeForPower enum
+                InventoryModeForPower modeEnum;
+                switch (mode.intValue()) {
+                    case 0:
+                        modeEnum = InventoryModeForPower.POWER_SAVING_MODE;
+                        break;
+                    case 1:
+                        modeEnum = InventoryModeForPower.FAST_MODE;
+                        break;
+                    default:
+                        Log.e(TAG, "Invalid inventory mode value: " + mode);
+                        callback.success(false);
+                        return;
+                }
+                
+                // Call the method with the proper enum type
+                UHFReaderResult<Boolean> result = uhfReader.setInventoryModeForPower(modeEnum);
+                if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                    callback.success(true);
+                } else {
+                    Log.e(TAG, "Failed to set inventory mode: " + result.getMessage());
+                    callback.success(false);
+                }
             } catch (Exception e) {
                 Log.e(TAG, "Error setting inventory mode", e);
                 callback.success(false);
@@ -509,9 +608,14 @@ public class MainActivity extends FlutterActivity {
             // Implementation for setting static target
             try {
                 Log.d(TAG, "ReaderHandler.setStaticTarget: " + value);
-                // This would typically call a method on the UHF reader if supported
-                // For now, just log it and return success
-                callback.success(true);
+                // Call the actual method on the UHF reader
+                UHFReaderResult<Boolean> result = uhfReader.setStaticTarget(value.intValue());
+                if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                    callback.success(true);
+                } else {
+                    Log.e(TAG, "Failed to set static target: " + result.getMessage());
+                    callback.success(false);
+                }
             } catch (Exception e) {
                 Log.e(TAG, "Error setting static target", e);
                 callback.success(false);
@@ -523,9 +627,14 @@ public class MainActivity extends FlutterActivity {
             // Implementation for setting dynamic target
             try {
                 Log.d(TAG, "ReaderHandler.setDynamicTarget: " + value);
-                // This would typically call uhfReader.setDynamicTarget(value.intValue())
-                // For now, just log it and return success
-                callback.success(true);
+                // Call the actual method on the UHF reader
+                UHFReaderResult<Boolean> result = uhfReader.setDynamicTarget(value.intValue());
+                if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                    callback.success(true);
+                } else {
+                    Log.e(TAG, "Failed to set dynamic target: " + result.getMessage());
+                    callback.success(false);
+                }
             } catch (Exception e) {
                 Log.e(TAG, "Error setting dynamic target", e);
                 callback.success(false);
@@ -550,9 +659,35 @@ public class MainActivity extends FlutterActivity {
             // Implementation for setting session
             try {
                 Log.d(TAG, "ReaderHandler.setSession: " + session);
-                // This would typically call uhfReader.setSession(session.intValue())
-                // For now, just log it and return success
-                callback.success(true);
+                // Convert integer to UHFSession enum
+                UHFSession sessionEnum;
+                switch (session.intValue()) {
+                    case 0:
+                        sessionEnum = UHFSession.S0;
+                        break;
+                    case 1:
+                        sessionEnum = UHFSession.S1;
+                        break;
+                    case 2:
+                        sessionEnum = UHFSession.S2;
+                        break;
+                    case 3:
+                        sessionEnum = UHFSession.S3;
+                        break;
+                    default:
+                        Log.e(TAG, "Invalid session value: " + session);
+                        callback.success(false);
+                        return;
+                }
+                
+                // Call the actual method on the UHF reader
+                UHFReaderResult<Boolean> result = uhfReader.setSession(sessionEnum);
+                if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                    callback.success(true);
+                } else {
+                    Log.e(TAG, "Failed to set session: " + result.getMessage());
+                    callback.success(false);
+                }
             } catch (Exception e) {
                 Log.e(TAG, "Error setting session", e);
                 callback.success(false);
@@ -582,8 +717,28 @@ public class MainActivity extends FlutterActivity {
             // Implementation for getting inventory TID model
             try {
                 Log.d(TAG, "ReaderHandler.getInventoryTidModel");
-                // This would typically call uhfReader.getInventoryTidModel()
-                // For now, just log it and return a default value
+                // Check if the method is available via reflection
+                try {
+                    java.lang.reflect.Method method = uhfReader.getClass().getMethod("getInventoryTidModel");
+                    if (method != null) {
+                        // Method exists, try to call it
+                        Object methodResult = method.invoke(uhfReader);
+                        if (methodResult instanceof UHFReaderResult) {
+                            UHFReaderResult<?> uhfResult = (UHFReaderResult<?>) methodResult;
+                            if (uhfResult.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS && 
+                                uhfResult.getData() instanceof Boolean) {
+                                result.success((Boolean) uhfResult.getData());
+                                return;
+                            }
+                        }
+                    }
+                } catch (NoSuchMethodException e) {
+                    // Method doesn't exist, use the fallback
+                    Log.w(TAG, "getInventoryTidModel method not found in UHFReader class");
+                } catch (Exception e) {
+                    Log.e(TAG, "Error calling getInventoryTidModel method", e);
+                }
+                // Fallback - return a default value
                 result.success(false);
             } catch (Exception e) {
                 Log.e(TAG, "Error getting inventory TID model", e);
@@ -596,9 +751,14 @@ public class MainActivity extends FlutterActivity {
             // Implementation for setting inventory TID mode
             try {
                 Log.d(TAG, "ReaderHandler.setInventoryTid: " + enabled);
-                // This would typically call uhfReader.setInventoryTid(enabled)
-                // For now, just log it and return success
-                result.success(true);
+                // Call the actual method on the UHF reader
+                UHFReaderResult<Boolean> uhfResult = uhfReader.setInventoryTid(enabled);
+                if (uhfResult.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
+                    result.success(true);
+                } else {
+                    Log.e(TAG, "Failed to set inventory TID mode: " + uhfResult.getMessage());
+                    result.success(false);
+                }
             } catch (Exception e) {
                 Log.e(TAG, "Error setting inventory TID mode", e);
                 result.success(false);

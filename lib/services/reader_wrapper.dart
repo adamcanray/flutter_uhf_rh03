@@ -304,4 +304,34 @@ class ReaderRH03 {
       return false;
     }
   }
+
+  // Set RF Link mode
+  Future<bool> setRFLink(int mode) async {
+    try {
+      return await _api.setRFLink(mode);
+    } catch (e) {
+      log('ReaderRH03: setRFLink error: $e');
+      return false;
+    }
+  }
+
+  // Set frequency point
+  Future<bool> setFrequencyPoint(int point) async {
+    try {
+      return await _api.setFrequencyPoint(point);
+    } catch (e) {
+      log('ReaderRH03: setFrequencyPoint error: $e');
+      return false;
+    }
+  }
+
+  // Set baud rate
+  Future<bool> setBaudRate(int baudRate) async {
+    try {
+      return await _api.setBaudRate(baudRate);
+    } catch (e) {
+      log('ReaderRH03: setBaudRate error: $e');
+      return false;
+    }
+  }
 }

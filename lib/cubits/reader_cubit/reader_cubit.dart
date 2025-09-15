@@ -289,7 +289,6 @@ class ReaderCubit extends Cubit<ReaderState> {
     }
   }
 
-  // Read a tag's memory using the reader
   Future<void> readTag(
     BuildContext context,
     String epc,
@@ -704,29 +703,42 @@ class ReaderCubit extends Cubit<ReaderState> {
     }
   }
 
-  // Set reader session
-  Future<bool> setSession(int session) async {
+  /// Set session for inventory
+  Future<void> setSession(int session) async {
+    log('ReaderCubit() >> setSession() >> session: $session');
     if (session < 0 || session > 3) {
       emit(ReaderFailedState(message: 'Session must be between 0 and 3'));
       SoundService.getInstance().playError();
-      return false;
+      return;
     }
 
     try {
-      final bool result = await reader.setSession(session);
+      final result = await reader.setSession(session);
+
       if (result) {
+        // Save session setting
+        try {
+          final savedSettings = await this.loadSettingsFromStorage();
+          savedSettings['session'] = session;
+          await this.applySettings(savedSettings);
+          log(
+            'ReaderCubit() >> setSession() >> Saved session setting: $session',
+          );
+        } catch (e) {
+          log(
+            'ReaderCubit() >> setSession() >> Error saving session setting: $e',
+          );
+        }
+
         emit(ReaderSuccessState(message: 'Session set to $session'));
         SoundService.getInstance().playSuccess();
-        return true;
       } else {
         emit(ReaderFailedState(message: 'Failed to set session'));
         SoundService.getInstance().playError();
-        return false;
       }
     } catch (e) {
       emit(ReaderFailedState(message: 'Error setting session: $e'));
       SoundService.getInstance().playError();
-      return false;
     }
   }
 
@@ -752,6 +764,21 @@ class ReaderCubit extends Cubit<ReaderState> {
     try {
       final bool result = await reader.setDynamicTarget(value);
       if (result) {
+        // Save to persistent storage
+        try {
+          final savedSettings = await this.loadSettingsFromStorage();
+          savedSettings['inventoryTarget'] = 0; // Dynamic
+          savedSettings['targetFlag'] = value;
+          await this.applySettings(savedSettings);
+          log(
+            'ReaderCubit() >> setDynamicTarget() >> Saved target settings: dynamic, value=$value',
+          );
+        } catch (e) {
+          log(
+            'ReaderCubit() >> setDynamicTarget() >> Error saving target settings: $e',
+          );
+        }
+
         emit(
           ReaderSuccessState(
             message: 'Dynamic target set to ${value == 0 ? "A→B" : "B→A"}',
@@ -782,6 +809,21 @@ class ReaderCubit extends Cubit<ReaderState> {
     try {
       final bool result = await reader.setStaticTarget(value);
       if (result) {
+        // Save to persistent storage
+        try {
+          final savedSettings = await this.loadSettingsFromStorage();
+          savedSettings['inventoryTarget'] = 1; // Static
+          savedSettings['targetFlag'] = value;
+          await this.applySettings(savedSettings);
+          log(
+            'ReaderCubit() >> setStaticTarget() >> Saved target settings: static, value=$value',
+          );
+        } catch (e) {
+          log(
+            'ReaderCubit() >> setStaticTarget() >> Error saving target settings: $e',
+          );
+        }
+
         emit(
           ReaderSuccessState(
             message: 'Static target set to ${value == 0 ? "A" : "B"}',
@@ -838,6 +880,20 @@ class ReaderCubit extends Cubit<ReaderState> {
     try {
       final bool result = await reader.setInventoryMode(mode);
       if (result) {
+        // Save to persistent storage
+        try {
+          final savedSettings = await this.loadSettingsFromStorage();
+          savedSettings['inventoryMode'] = mode;
+          await this.applySettings(savedSettings);
+          log(
+            'ReaderCubit() >> setInventoryMode() >> Saved inventory mode: $mode',
+          );
+        } catch (e) {
+          log(
+            'ReaderCubit() >> setInventoryMode() >> Error saving inventory mode: $e',
+          );
+        }
+
         emit(
           ReaderSuccessState(
             message:
@@ -863,6 +919,20 @@ class ReaderCubit extends Cubit<ReaderState> {
     try {
       final bool result = await reader.setInventoryTid(enabled);
       if (result) {
+        // Save to persistent storage
+        try {
+          final savedSettings = await this.loadSettingsFromStorage();
+          savedSettings['inventoryTid'] = enabled;
+          await this.applySettings(savedSettings);
+          log(
+            'ReaderCubit() >> setInventoryTid() >> Saved TID inventory setting: $enabled',
+          );
+        } catch (e) {
+          log(
+            'ReaderCubit() >> setInventoryTid() >> Error saving TID inventory setting: $e',
+          );
+        }
+
         emit(
           ReaderSuccessState(
             message: 'TID inventory ${enabled ? "enabled" : "disabled"}',
