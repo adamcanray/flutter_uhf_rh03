@@ -227,6 +227,13 @@ class ReaderCubit extends Cubit<ReaderState> {
     emit(ReaderResponseInventoryState(tags: tags));
   }
 
+  // Remove a specific tag by EPC
+  Future<void> removeTag(String epc) async {
+    tags.removeWhere((tag) => tag.epc == epc);
+    SoundService.getInstance().playSuccess();
+    emit(ReaderResponseInventoryState(tags: tags));
+  }
+
   // Get reader power
   Future<int> getPower() async {
     try {
@@ -327,27 +334,21 @@ class ReaderCubit extends Cubit<ReaderState> {
     }
   }
 
-  /// Writes data to a specific tag identified by its EPC.
-  ///
-  /// Note: wordCount parameter is automatically calculated from the data length
-  /// and doesn't need to be specified manually.
-  ///
-  /// Uses the SelectEntity filtering mechanism internally to ensure only
-  /// the tag with the matching EPC is written to.
-  ///
-  /// Parameters:
-  /// - epc: The Electronic Product Code of the tag to write
-  /// - password: Access password for the tag (usually "00000000")
-  /// - memBank: Memory bank to write (0=Reserved, 1=EPC, 2=TID, 3=User)
-  /// - address: Start address for writing (in words)
+  /// Write data to a specific tag's memory bank
+  /// - epc: The EPC of the tag to write to
+  /// - password: The access password for the tag (usually "00000000")
+  /// - memBank: The memory bank to write to (0=Reserved, 1=EPC, 2=TID, 3=User)
+  /// - address: The starting word address within the memory bank
   /// - data: The data to write (in hex format)
+  /// - [forcedWordCount]: Optional parameter to force a specific word count
   Future<void> writeTag(
     String epc,
     String password,
     int memBank,
     int address,
-    String data,
-  ) async {
+    String data, [
+    int? forcedWordCount,
+  ]) async {
     emit(ReaderLoadingState(message: 'Writing tag...'));
 
     if (epc.isEmpty || data.isEmpty) {
@@ -375,23 +376,55 @@ class ReaderCubit extends Cubit<ReaderState> {
       // Format data as proper hex (ensure even length)
       String formattedData = _ensureHexFormat(data);
 
-      // IMPORTANT: Pad data to ensure it's a multiple of 4 characters (2 bytes per word)
-      if (formattedData.length % 4 != 0) {
+      // IMPORTANT: For EPC writes (memBank = 1, address = 2), ensure data is properly formatted
+      if (memBank == 1 && address == 2) {
+        // Special handling for EPC data to ensure proper formatting
+
+        // First ensure it's a multiple of 4 characters (2 bytes per word)
+        if (formattedData.length % 4 != 0) {
+          int padCount = 4 - (formattedData.length % 4);
+          formattedData = formattedData.padRight(
+            formattedData.length + padCount,
+            '0',
+          );
+          log('ReaderCubit: Padded EPC data to word boundary: $formattedData');
+        }
+
+        // CRITICAL FIX: For EPCs, make sure the data is exactly 24 hex chars (96 bits)
+        // Based on the native logs, this appears to be what the hardware expects
+        if (formattedData.length < 24) {
+          formattedData = formattedData.padRight(24, '0');
+          log(
+            'ReaderCubit: Padded EPC to standard length (24 chars): $formattedData',
+          );
+        } else if (formattedData.length > 24) {
+          log(
+            'ReaderCubit: WARNING - EPC data exceeds standard length, may be truncated',
+          );
+        }
+      }
+      // For non-EPC writes, just ensure the data is word-aligned
+      else if (formattedData.length % 4 != 0) {
         int padCount = 4 - (formattedData.length % 4);
         formattedData = formattedData.padLeft(
           formattedData.length + padCount,
           '0',
         );
         log('ReaderCubit: Padded data to word boundary: $formattedData');
-      }
-
-      // Calculate correct word count based on data length (2 bytes per word)
+      } // Calculate correct word count based on data length (2 bytes per word)
       // This is crucial - the native code expects wordCount to match data length
+      // IMPORTANT: Use integer division (~/) to match native implementation
       int calculatedWordCount =
           formattedData.length ~/ 4; // 4 hex chars = 1 word (16 bits)
 
-      // Always use calculated wordCount to ensure it matches data length exactly
-      int wordCount = calculatedWordCount > 0 ? calculatedWordCount : 1;
+      // NEVER round up - this must match exactly how many complete words are in the data
+      // This matches the native implementation in WriteFragment.java
+
+      // Use forced word count if provided, otherwise use calculated value
+      // This allows for explicit control over how much data is written
+      int wordCount =
+          forcedWordCount ??
+          (calculatedWordCount > 0 ? calculatedWordCount : 1);
 
       // Format EPC as proper hex
       String formattedEpc = _ensureHexFormat(epc);
@@ -399,9 +432,20 @@ class ReaderCubit extends Cubit<ReaderState> {
       log('Formatted EPC: $formattedEpc');
       log('Address: $address');
       log('MemBank: $memBank');
-      log('WordCount: $wordCount (calculated from data length)');
+      log('Data to write: $formattedData');
+      log('Calculated wordCount: $calculatedWordCount');
+      log(
+        'Final wordCount: $wordCount' +
+            (forcedWordCount != null ? ' (forced)' : ''),
+      );
 
-      // Ensure EPC is properly formatted for the reader hardware
+      // If this is an EPC write (memBank = 1, address = 2), add more debug info
+      if (memBank == 1 && address == 2) {
+        log('EPC WRITE OPERATION:');
+        log('Data Length in bytes: ${formattedData.length / 2}');
+        log('Data Length in words: ${formattedData.length / 4}');
+        log('Target Words: ${wordCount}');
+      } // Ensure EPC is properly formatted for the reader hardware
       // Standard EPC format is 96 bits (12 bytes = 24 hex chars)
       // However, we must use exactly what's on the actual tag
       // If the EPC is too short, we may need to pad it, but this depends on how
@@ -449,6 +493,10 @@ class ReaderCubit extends Cubit<ReaderState> {
 
       // Perform the write operation with proper EPC filtering
       try {
+        // CRITICAL FIX: Make sure we're setting up the SelectEntity correctly
+        // According to the native logs, we need to set the address to 32 and length to 16
+        // This ensures the tag selection works properly for writing
+
         // Write with EPC parameter for specific tag targeting
         success = await reader.write(
           password,
@@ -463,6 +511,27 @@ class ReaderCubit extends Cubit<ReaderState> {
           log('ReaderCubit: Write successful with EPC filtering');
         } else {
           log('ReaderCubit: Write operation failed');
+
+          // Try one more time with standard wordCount (no forced value)
+          if (forcedWordCount != null) {
+            log(
+              'ReaderCubit: Retry with calculated wordCount: $calculatedWordCount',
+            );
+            success = await reader.write(
+              password,
+              memBank,
+              address,
+              calculatedWordCount,
+              formattedData,
+              formattedEpc,
+            );
+
+            if (success) {
+              log('ReaderCubit: Write successful with calculated wordCount');
+            } else {
+              log('ReaderCubit: Write failed with calculated wordCount too');
+            }
+          }
         }
 
         /* 

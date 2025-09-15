@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:open_file/open_file.dart';
+import 'dart:math';
 
 import '../cubits/reader_cubit/reader_cubit.dart';
 import '../models/models.dart';
@@ -39,6 +40,23 @@ class _InventoryPageState extends State<InventoryPage> {
                 ? null
                 : () {
                     _showExportDialog(context, tags);
+                  },
+          ),
+          // Bulk Write button
+          IconButton(
+            icon: const Icon(Icons.edit_note),
+            tooltip: 'Bulk Write EPCs',
+            onPressed: tags.isEmpty
+                ? null
+                : () {
+                    if (isScanning) {
+                      ToastService.showWarning(
+                        context,
+                        "Please stop scanning before accessing bulk write",
+                      );
+                    } else {
+                      context.go('/write-epc');
+                    }
                   },
           ),
           IconButton(
@@ -131,7 +149,11 @@ class _InventoryPageState extends State<InventoryPage> {
                     padding: const EdgeInsets.all(8),
                     itemCount: tags.length,
                     itemBuilder: (context, index) {
-                      return _buildTagCard(context, tags[index]);
+                      return _buildSwipeableTagCard(
+                        context,
+                        tags[index],
+                        readerCubit,
+                      );
                     },
                   ),
           ),
@@ -232,6 +254,76 @@ class _InventoryPageState extends State<InventoryPage> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSwipeableTagCard(
+    BuildContext context,
+    Tag tag,
+    ReaderCubit readerCubit,
+  ) {
+    return Dismissible(
+      key: ValueKey(tag.epc),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 16.0),
+        color: Colors.red,
+        child: const Icon(Icons.delete, color: Colors.white),
+      ),
+      direction: DismissDirection.endToStart, // Only swipe right to left
+      confirmDismiss: (direction) async {
+        return await showDialog(
+          context: context,
+          builder: (BuildContext dialogContext) {
+            return AlertDialog(
+              title: const Text('Confirm Deletion'),
+              content: Text(
+                'Remove tag with EPC: ${tag.epc.substring(0, min(tag.epc.length, 12))}...?',
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text(
+                    'Delete',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+      onDismissed: (direction) {
+        // Call the ReaderCubit to remove the tag
+        readerCubit.removeTag(tag.epc);
+
+        // Show a snackbar to indicate deletion
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Tag ${tag.epc.substring(0, min(tag.epc.length, 12))}... removed',
+            ),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () {
+                // This is a placeholder for undo functionality
+                // In a real app, you would restore the tag
+                // For now, we just inform the user it's not implemented
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Undo functionality not implemented'),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+      child: _buildTagCard(context, tag),
     );
   }
 
@@ -560,7 +652,8 @@ class _InventoryPageState extends State<InventoryPage> {
                                   helperText: 'Calculated from data length',
                                   helperStyle: TextStyle(fontSize: 10),
                                 ),
-                                readOnly: true, // Make it read-only since it's auto-calculated
+                                readOnly:
+                                    true, // Make it read-only since it's auto-calculated
                               ),
                             ],
                           ),

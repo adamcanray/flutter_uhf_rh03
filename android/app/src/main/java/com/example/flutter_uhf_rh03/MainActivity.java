@@ -272,7 +272,17 @@ public class MainActivity extends FlutterActivity {
                 selectEntity = new SelectEntity();
                 selectEntity.setOption(SelectEntity.OPTION_EPC); // EPC area
                 selectEntity.setData(targetEpc);
-                selectEntity.setLength(targetEpc.length() * 4); // 4 bits per hex character
+                
+                // selectEntity.setLength(targetEpc.length() * 4); // 4 bits per hex character
+                // selectEntity.setLength(data.length() * 4);
+                // Calculate length in bits based on byte data - use same logic as read method
+                int lengthInBits = targetEpc.length() * 4;
+                // Ensure it's aligned to byte boundaries
+                if (lengthInBits % 8 != 0) {
+                    lengthInBits = ((lengthInBits / 8) + 1) * 8;
+                }
+                selectEntity.setLength(lengthInBits);
+
                 // Set start address to 32 bits (4 bytes) for standard EPC memory
                 selectEntity.setAddress(32);
             }
@@ -293,6 +303,12 @@ public class MainActivity extends FlutterActivity {
                 data,
                 selectEntity
             );
+
+            // log result
+            Log.d("RFIDReader", "Write Result: " + result.getResultCode());
+            Log.d("RFIDReader", "Write Result Data: " + result.getData());
+            Log.d("RFIDReader", "Write Result Message: " + result.getMessage());
+
             
             if (result.getResultCode() == UHFReaderResult.ResultCode.CODE_SUCCESS) {
                 callback.success(true);

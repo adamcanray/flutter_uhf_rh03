@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'pages/reader_wrapper.dart';
 import 'pages/inventory_page.dart';
 import 'pages/settings_page.dart';
+import 'pages/write_epc_page.dart';
 import 'cubits/reader_cubit/reader_cubit.dart';
 import 'models/models.dart';
 
@@ -24,6 +25,12 @@ final GoRouter _router = GoRouter(
           path: 'settings',
           builder: (BuildContext context, GoRouterState state) {
             return const ReaderWrapper(child: SettingsPage());
+          },
+        ),
+        GoRoute(
+          path: 'write-epc',
+          builder: (BuildContext context, GoRouterState state) {
+            return const ReaderWrapper(child: WriteEpcPage());
           },
         ),
       ],
