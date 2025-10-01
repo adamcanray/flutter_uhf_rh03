@@ -1,0 +1,175 @@
+{
+    "@@locale": "id",
+    "appTitle": "EL-UHF-RH03 Reader",
+    
+    "exportTags": "Ekspor tag",
+    "bulkWriteEPCs": "Tulis EPC Massal",
+    "readerSettings": "Pengaturan Pembaca",
+    "stopScanningBeforeAccessing": "Harap hentikan pemindaian sebelum mengakses {feature}",
+    "@stopScanningBeforeAccessing": {
+        "placeholders": {
+            "feature": {}
+        }
+    },
+    
+    "start": "Mulai",
+    "stop": "Berhenti",
+    "clear": "Hapus",
+    "clearAll": "Hapus Semua",
+    "export": "Ekspor",
+    "cancel": "Batal",
+    "save": "Simpan",
+    "delete": "Hapus",
+    "upload": "Upload",
+    "download": "Download",
+    "print": "Print",
+    
+    "exportTagsTitle": "Ekspor Tag",
+    "exportTagsDescription": "Pilih format untuk ekspor data tag:",
+    "exportAsCSV": "Ekspor sebagai CSV",
+    "exportAsJSON": "Ekspor sebagai JSON",
+    "exportingTags": "Mengekspor tag...",
+    "exportSuccess": "Ekspor berhasil: {path}",
+    "@exportSuccess": {
+        "placeholders": {
+            "path": {}
+        }
+    },
+    "exportFailed": "Ekspor gagal: {error}",
+    "@exportFailed": {
+        "placeholders": {
+            "error": {}
+        }
+    },
+    "openFile": "Buka File",
+    
+    "scanningStatus": "Status Pemindaian: {status}",
+    "@scanningStatus": {
+        "placeholders": {
+            "status": {}
+        }
+    },
+    "scanningActive": "Aktif",
+    "scanningStopped": "Berhenti",
+    "totalTags": "Total Tag: {count}",
+    "@totalTags": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "uniqueTags": "Tag Unik: {count}",
+    "@uniqueTags": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "scanRate": "Kecepatan Scan: {rate} tag/detik",
+    "@scanRate": {
+        "placeholders": {
+            "rate": {}
+        }
+    },
+    
+    "noTagsFound": "Tidak ada tag ditemukan",
+    "scanToFindTags": "Mulai pemindaian untuk menemukan tag",
+    
+    "writeEPCTitle": "Tulis EPC",
+    "currentEPC": "EPC Saat Ini",
+    "newEPC": "EPC Baru",
+    "status": "Status",
+    "pending": "Tertunda",
+    "success": "Berhasil",
+    "failed": "Gagal",
+    "writeSelected": "Tulis yang Dipilih",
+    "writeAll": "Tulis Semua",
+    "importCSV": "Impor CSV",
+    "exportCSVTemplate": "Ekspor Template CSV",
+    "enterNewEPC": "Masukkan EPC baru",
+    "importCsvFailed": "Gagal mengimpor CSV: {error}",
+    "@importCsvFailed": {
+        "placeholders": {
+            "error": {}
+        }
+    },
+    "csvImportSuccess": "Berhasil mengimpor {count} baris dari CSV",
+    "@csvImportSuccess": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "csvExportTemplate": "Template CSV diekspor: {path}",
+    "@csvExportTemplate": {
+        "placeholders": {
+            "path": {}
+        }
+    },
+    "writeInProgress": "Menulis tag... {done}/{total}",
+    "@writeInProgress": {
+        "placeholders": {
+            "done": {},
+            "total": {}
+        }
+    },
+    "writingComplete": "Penulisan selesai. Berhasil: {success}, Gagal: {failed}",
+    "@writingComplete": {
+        "placeholders": {
+            "success": {},
+            "failed": {}
+        }
+    },
+    
+    "settingsTitle": "Pengaturan",
+    "regionSettings": "Pengaturan Wilayah",
+    "selectRegion": "Pilih Wilayah",
+    "powerSettings": "Pengaturan Daya",
+    "outputPower": "Daya Output: {power}dBm",
+    "@outputPower": {
+        "placeholders": {
+            "power": {}
+        }
+    },
+    "protocolSettings": "Pengaturan Protokol",
+    "sessionSetting": "Sesi",
+    "inventoryTarget": "Target Inventaris",
+    "dynamic": "Dinamis (A→B)",
+    "static": "Statis",
+    "targetFlag": "Bendera Target",
+    "inventoryMode": "Mode Inventaris",
+    "powerSaving": "Hemat Daya",
+    "fastMode": "Mode Cepat",
+    "includeTID": "Sertakan TID dalam inventaris",
+    "soundSettings": "Pengaturan Suara",
+    "enableSound": "Aktifkan Suara",
+    "testSound": "Uji Suara",
+    "rfLinkSettings": "Pengaturan Tautan RF",
+    "rfLinkMode": "Mode Tautan RF",
+    "rfLinkMode0": "Mode 0 (FM0)",
+    "rfLinkMode1": "Mode 1 (Miller 2)",
+    "rfLinkMode2": "Mode 2 (Miller 4)",
+    "rfLinkMode3": "Mode 3 (Miller 8)",
+    "frequencySettings": "Pengaturan Frekuensi",
+    "frequencyPoint": "Titik Frekuensi",
+    "communicationSettings": "Pengaturan Komunikasi",
+    "baudRate": "Baud Rate",
+    "apiSettings": "Pengaturan API",
+    "actionEndpoint": "Endpoint Aksi",
+    "actionAPIKey": "Kunci API Aksi",
+    "language": "Bahasa",
+    "selectLanguage": "Pilih Bahasa",
+    "indonesian": "Bahasa Indonesia",
+    "english": "English",
+    
+    "resetToDefaults": "Kembali ke Pengaturan Awal",
+    "resetToDefaultsConfirm": "Apakah Anda yakin ingin mengatur ulang semua pengaturan ke nilai default?",
+    "yes": "Ya",
+    "no": "Tidak",
+    "settingsSaved": "Pengaturan disimpan",
+    
+    "soundTestTitle": "Uji Suara",
+    "playBeepSound": "Putar Suara Beep",
+    "playSuccessSound": "Putar Suara Sukses",
+    "playErrorSound": "Putar Suara Error",
+    "playAlertSound": "Putar Suara Peringatan",
+    
+    "unknownError": "Kesalahan tidak diketahui"
+}

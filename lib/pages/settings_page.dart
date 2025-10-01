@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cubits/reader_cubit/reader_cubit.dart';
+import '../cubits/language_cubit/language_cubit.dart';
 import '../utils/utils.dart';
+import '../utils/localization_helper.dart';
 import '../services/settings_storage_service.dart';
 import 'sound_test_page.dart';
 
@@ -353,7 +355,7 @@ class _SettingsPageState extends State<SettingsPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text("Reader Settings"),
+          title: Text(context.translate('settingsTitle')),
           centerTitle: true,
           backgroundColor: theme.colorScheme.primary.withOpacity(0.7),
           foregroundColor: theme.colorScheme.onPrimary,
@@ -1097,7 +1099,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 16),
-                      OutlinedButton.icon(
+                      ElevatedButton.icon(
                         onPressed: _isSoundEnabled
                             ? () {
                                 Navigator.push(
@@ -1108,8 +1110,71 @@ class _SettingsPageState extends State<SettingsPage> {
                                 );
                               }
                             : null,
-                        icon: const Icon(Icons.volume_up),
+                        icon: const Icon(Icons.music_note),
                         label: const Text('Test Sounds'),
+                      ),
+                      // Remove duplicate button
+                    ],
+                  ),
+                ),
+              ),
+
+              // Language Settings
+              _buildSectionTitle(
+                context,
+                context.translate('languageSettings'),
+              ),
+              Card(
+                margin: const EdgeInsets.only(bottom: 16),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.translate('selectLanguage'),
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 16),
+                      BlocBuilder<LanguageCubit, LanguageState>(
+                        builder: (context, state) {
+                          return Column(
+                            children: [
+                              RadioListTile<String>(
+                                title: Text(context.translate('indonesian')),
+                                value: 'id',
+                                groupValue: state.locale.languageCode,
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    context.read<LanguageCubit>().setLanguage(
+                                      value,
+                                    );
+                                    ToastService.showSuccess(
+                                      context,
+                                      'Bahasa diubah ke Indonesia',
+                                    );
+                                  }
+                                },
+                              ),
+                              RadioListTile<String>(
+                                title: Text(context.translate('english')),
+                                value: 'en',
+                                groupValue: state.locale.languageCode,
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    context.read<LanguageCubit>().setLanguage(
+                                      value,
+                                    );
+                                    ToastService.showSuccess(
+                                      context,
+                                      'Language changed to English',
+                                    );
+                                  }
+                                },
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),

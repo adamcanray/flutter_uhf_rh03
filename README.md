@@ -9,12 +9,14 @@ This project enhances the basic flutter_uhf_rh03 application to fully utilize th
 ### Enhancements Completed
 
 1. **Modern UI Design**
+
    - Completely redesigned inventory page with better tag visualization
    - Enhanced settings page with more options and better user experience
    - Added signal strength indicators and visualization
    - Improved layout and spacing throughout the app
 
 2. **Extended Reader Functionality**
+
    - Added support for tag memory operations (read/write)
    - Added support for tag locking and killing
    - Added device temperature monitoring
@@ -46,13 +48,34 @@ While the Flutter side of the application has been enhanced with new functionali
 
 See the `NATIVE_IMPLEMENTATION_GUIDE.md` file for detailed implementation instructions.
 
+### Internationalization
+
+The application now supports both Indonesian and English languages:
+
+1. **Default Language**
+
+   - The default language is set to Indonesian
+   - Technical terms like "print", "upload", "download", etc. remain in English
+
+2. **Language Selection**
+
+   - Users can switch between Indonesian and English in the Settings page
+   - Language preference is saved and persists between app restarts
+
+3. **Implementation Details**
+   - Localization is implemented using Flutter's intl package
+   - Translation files are located in `lib/l10n/` directory
+   - See `INTERNATIONALIZATION_GUIDE.md` for implementation details
+
 ## Next Steps
 
 1. **Implement Native Side**
+
    - Follow the instructions in `NATIVE_IMPLEMENTATION_GUIDE.md` to implement the native functions
    - Test each operation with the hardware
 
 2. **Add Additional Features**
+
    - Persistent settings storage
    - Export tag data to CSV or other formats
    - Batch operations on multiple tags

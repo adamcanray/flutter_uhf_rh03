@@ -11,6 +11,7 @@ import 'package:open_file/open_file.dart';
 import '../cubits/reader_cubit/reader_cubit.dart';
 import '../models/tag_write_status.dart';
 import '../utils/toast_service.dart';
+import '../utils/localization_helper.dart';
 
 class WriteEpcPage extends StatefulWidget {
   const WriteEpcPage({super.key});
@@ -431,7 +432,10 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
         .toList();
 
     if (tagsToWrite.isEmpty) {
-      ToastService.showWarning(context, "No tags with new EPCs to write");
+      ToastService.showWarning(
+        context,
+        "No tags with ${context.translate('newEPC')} to write",
+      );
       return;
     }
 
@@ -693,7 +697,7 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
         .toList();
 
     if (failedTags.isEmpty) {
-      ToastService.showWarning(context, "No failed tags to retry");
+      ToastService.showWarning(context, context.translate('noFailedTags'));
       return;
     }
 
@@ -724,7 +728,7 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bulk Write EPCs'),
+        title: Text(context.translate('bulkWriteEPCs')),
         actions: [
           IconButton(
             icon: const Icon(Icons.file_upload),
@@ -768,7 +772,9 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
                   child: ElevatedButton.icon(
                     onPressed: isWriting ? null : _bulkWrite,
                     icon: Icon(isWriting ? Icons.hourglass_empty : Icons.edit),
-                    label: Text(isWriting ? 'Writing...' : 'Bulk Write'),
+                    label: Text(
+                      isWriting ? 'Writing...' : context.translate('bulkWrite'),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Theme.of(context).colorScheme.primary,
                       foregroundColor: Theme.of(context).colorScheme.onPrimary,
@@ -780,7 +786,7 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
                 ElevatedButton.icon(
                   onPressed: isWriting || failCount == 0 ? null : _retryFailed,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Retry Failed'),
+                  label: Text(context.translate('retryFailed')),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.error,
                     foregroundColor: Theme.of(context).colorScheme.onError,
@@ -812,14 +818,14 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
                 Expanded(
                   flex: 2,
                   child: Text(
-                    'Current EPC',
+                    context.translate('currentEPC'),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
                 Expanded(
                   flex: 2,
                   child: Text(
-                    'New EPC',
+                    context.translate('newEPC'),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),

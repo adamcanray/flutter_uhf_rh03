@@ -8,6 +8,7 @@ import 'dart:math';
 import '../cubits/reader_cubit/reader_cubit.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
+import '../utils/localization_helper.dart';
 import '../services/tag_export_service.dart';
 import '../services/settings_storage_service.dart';
 
@@ -27,7 +28,7 @@ class _InventoryPageState extends State<InventoryPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("EL-UHF-RH03 Reader"),
+        title: Text(context.translate('appTitle')),
         centerTitle: true,
         backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.7),
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
@@ -35,7 +36,7 @@ class _InventoryPageState extends State<InventoryPage> {
           // Export button
           IconButton(
             icon: const Icon(Icons.file_download),
-            tooltip: 'Export tags',
+            tooltip: context.translate('exportTags'),
             onPressed: tags.isEmpty
                 ? null
                 : () {
@@ -45,14 +46,17 @@ class _InventoryPageState extends State<InventoryPage> {
           // Bulk Write button
           IconButton(
             icon: const Icon(Icons.edit_note),
-            tooltip: 'Bulk Write EPCs',
+            tooltip: context.translate('bulkWriteEPCs'),
             onPressed: tags.isEmpty
                 ? null
                 : () {
                     if (isScanning) {
                       ToastService.showWarning(
                         context,
-                        "Please stop scanning before accessing bulk write",
+                        context.translate(
+                          'stopScanningBeforeAccessing',
+                          args: {'feature': context.translate('bulkWriteEPCs')},
+                        ),
                       );
                     } else {
                       context.go('/write-epc');
@@ -61,12 +65,15 @@ class _InventoryPageState extends State<InventoryPage> {
           ),
           IconButton(
             icon: const Icon(Icons.settings),
-            tooltip: 'Reader settings',
+            tooltip: context.translate('readerSettings'),
             onPressed: () {
               if (isScanning) {
                 ToastService.showWarning(
                   context,
-                  "Please stop scanning before accessing settings",
+                  context.translate(
+                    'stopScanningBeforeAccessing',
+                    args: {'feature': context.translate('settings')},
+                  ),
                 );
               } else {
                 context.go('/settings');
@@ -171,7 +178,11 @@ class _InventoryPageState extends State<InventoryPage> {
                   Expanded(
                     child: FilledButton.icon(
                       icon: Icon(isScanning ? Icons.stop : Icons.play_arrow),
-                      label: Text(isScanning ? 'Stop Scan' : 'Start Scan'),
+                      label: Text(
+                        isScanning
+                            ? context.translate('stopScan')
+                            : context.translate('startScan'),
+                      ),
                       onPressed: () {
                         readerCubit.startStopInventory();
                       },
@@ -193,14 +204,14 @@ class _InventoryPageState extends State<InventoryPage> {
                         horizontal: 12,
                       ),
                     ),
-                    child: const Text('Clear'),
+                    child: Text(context.translate('clear')),
                   ),
                   const SizedBox(width: 8),
                   if (tags.isNotEmpty)
                     FilledButton.icon(
                       onPressed: () => _showActionsDialog(context, tags),
                       icon: const Icon(Icons.more_horiz),
-                      label: const Text('Actions'),
+                      label: Text(context.translate('actions')),
                       style: FilledButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.tertiary,
                         padding: const EdgeInsets.symmetric(
@@ -527,7 +538,7 @@ class _InventoryPageState extends State<InventoryPage> {
                   const Icon(Icons.nfc),
                   const SizedBox(width: 16),
                   Text(
-                    'Tag Actions',
+                    'Tag ${context.translate('actions')}',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ],
@@ -1112,12 +1123,15 @@ class _InventoryPageState extends State<InventoryPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Warehouse Actions'),
+          title: Text('${context.translate('actions')}'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Select an action for ${tags.length} tags:',
+                context.translate(
+                  'selectActionFor',
+                  args: {'count': tags.length.toString()},
+                ),
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
@@ -1131,7 +1145,7 @@ class _InventoryPageState extends State<InventoryPage> {
                         _showWarehouseActionDialog(context, tags, 'in');
                       },
                       icon: const Icon(Icons.login, color: Colors.green),
-                      label: const Text('Warehouse IN'),
+                      label: const Text('IN'),
                       style: ElevatedButton.styleFrom(
                         foregroundColor: Colors.green,
                       ),
@@ -1145,7 +1159,7 @@ class _InventoryPageState extends State<InventoryPage> {
                         _showWarehouseActionDialog(context, tags, 'out');
                       },
                       icon: const Icon(Icons.logout, color: Colors.orange),
-                      label: const Text('Warehouse OUT'),
+                      label: const Text('OUT'),
                       style: ElevatedButton.styleFrom(
                         foregroundColor: Colors.orange,
                       ),
@@ -1228,7 +1242,7 @@ class _InventoryPageState extends State<InventoryPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text('Warehouse $action Action'),
+          title: Text('${context.translate('actions')}'),
           content: SizedBox(
             width: double.maxFinite,
             child: Column(
@@ -1236,12 +1250,15 @@ class _InventoryPageState extends State<InventoryPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Send ${tags.length} tags as $action to warehouse system?',
+                  context.translate(
+                    'sendTagsAsAction',
+                    args: {'count': tags.length.toString(), 'action': action},
+                  ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'No Action Endpoint Settings found. Please enter the API endpoint and key below:',
-                  style: TextStyle(
+                Text(
+                  context.translate('noEndpointSettings'),
+                  style: const TextStyle(
                     fontStyle: FontStyle.italic,
                     fontSize: 12,
                     color: Colors.red,
@@ -1275,9 +1292,12 @@ class _InventoryPageState extends State<InventoryPage> {
                   obscureText: true,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Tip: You can save these settings in the Settings page for future use.',
-                  style: TextStyle(fontStyle: FontStyle.italic, fontSize: 12),
+                Text(
+                  context.translate('saveSettingsTip'),
+                  style: const TextStyle(
+                    fontStyle: FontStyle.italic,
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
@@ -1368,14 +1388,8 @@ class _InventoryPageState extends State<InventoryPage> {
                             value: 'check',
                             child: Text('Check Tag'),
                           ),
-                          DropdownMenuItem(
-                            value: 'in',
-                            child: Text('Warehouse In'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'out',
-                            child: Text('Warehouse Out'),
-                          ),
+                          DropdownMenuItem(value: 'in', child: Text('In')),
+                          DropdownMenuItem(value: 'out', child: Text('Out')),
                         ],
                         onChanged: (value) {
                           setState(() {
