@@ -404,7 +404,7 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 16),
 
               // Power settings
-              _buildSectionTitle(context, 'Transmit Power'),
+              _buildSectionTitle(context, context.translate('transmitPower')),
               Card(
                 margin: const EdgeInsets.only(bottom: 16),
                 child: Padding(
@@ -492,9 +492,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
 
                       const SizedBox(height: 16),
-                      const Text(
-                        'Higher power provides better read range but consumes more battery.',
-                        style: TextStyle(
+                      Text(
+                        context.translate('powerInfo'),
+                        style: const TextStyle(
                           fontSize: 12,
                           color: Colors.grey,
                           fontStyle: FontStyle.italic,
@@ -506,7 +506,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
 
               // Frequency region settings
-              _buildSectionTitle(context, 'Frequency Region'),
+              _buildSectionTitle(context, context.translate('frequencyRegion')),
               Card(
                 margin: const EdgeInsets.only(bottom: 16),
                 child: Padding(
@@ -558,7 +558,12 @@ class _SettingsPageState extends State<SettingsPage> {
                                 }
                               })
                               .catchError((e) {
-                                ToastService.showError(context, "Error: $e");
+                                ToastService.showError(
+                                  context,
+                                  context.translate('error') +
+                                      ": " +
+                                      e.toString(),
+                                );
                               });
                         },
                         items: _availableRegions.map((region) {
@@ -570,9 +575,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
 
                       const SizedBox(height: 16),
-                      const Text(
-                        'Please select the region that matches your current location to comply with local regulations.',
-                        style: TextStyle(
+                      Text(
+                        context.translate('regionInfo'),
+                        style: const TextStyle(
                           fontSize: 12,
                           color: Colors.grey,
                           fontStyle: FontStyle.italic,
@@ -584,7 +589,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
 
               // Frequency Point Settings
-              _buildSectionTitle(context, 'Frequency Point'),
+              _buildSectionTitle(context, context.translate('frequencyPoint')),
               Card(
                 margin: const EdgeInsets.only(bottom: 16),
                 child: Padding(
@@ -631,7 +636,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
                                 ToastService.showSuccess(
                                   context,
-                                  "Frequency point set to $pointValue kHz",
+                                  context.translate(
+                                    'frequencyPointSet',
+                                    args: {'value': '$pointValue kHz'},
+                                  ),
                                 );
                               });
                             });
@@ -644,14 +652,12 @@ class _SettingsPageState extends State<SettingsPage> {
                           }).toList(),
                         )
                       else
-                        Text(
-                          'No frequency points available for the selected region',
-                        ),
+                        Text(context.translate('noFrequencyPoints')),
 
                       const SizedBox(height: 16),
-                      const Text(
-                        'Specific frequency point within the selected region. This should be changed only if required for specific environments.',
-                        style: TextStyle(
+                      Text(
+                        context.translate('frequencyPointInfo'),
+                        style: const TextStyle(
                           fontSize: 12,
                           color: Colors.grey,
                           fontStyle: FontStyle.italic,
@@ -663,7 +669,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
 
               // RF Link Settings
-              _buildSectionTitle(context, 'RF Link Mode'),
+              _buildSectionTitle(context, context.translate('rfLinkMode')),
               Card(
                 margin: const EdgeInsets.only(bottom: 16),
                 child: Padding(
@@ -721,9 +727,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
 
                       const SizedBox(height: 16),
-                      const Text(
-                        'RF Link mode affects the communication protocol between the reader and tags. Change only if advised.',
-                        style: TextStyle(
+                      Text(
+                        context.translate('rfLinkInfo'),
+                        style: const TextStyle(
                           fontSize: 12,
                           color: Colors.grey,
                           fontStyle: FontStyle.italic,
@@ -735,7 +741,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
 
               // Baud Rate Settings
-              _buildSectionTitle(context, 'Baud Rate'),
+              _buildSectionTitle(context, context.translate('baudRateTitle')),
               Card(
                 margin: const EdgeInsets.only(bottom: 16),
                 child: Padding(
@@ -774,7 +780,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
                               ToastService.showSuccess(
                                 context,
-                                "Baud rate set to $newValue bps",
+                                context.translate(
+                                  'baudRateSet',
+                                  args: {'value': '$newValue bps'},
+                                ),
                               );
                             });
                           });
@@ -793,8 +802,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
 
                       const SizedBox(height: 16),
-                      const Text(
-                        'Baud rate controls the communication speed with the reader. Default is 115200 bps.',
+                      Text(
+                        context.translate('baudRateInfo'),
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.grey,
@@ -807,7 +816,10 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
 
               // Protocol settings
-              _buildSectionTitle(context, 'Protocol Settings'),
+              _buildSectionTitle(
+                context,
+                context.translate('protocolSettings'),
+              ),
               Card(
                 margin: const EdgeInsets.only(bottom: 16),
                 child: Padding(
@@ -822,7 +834,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Controls how long a tag "remembers" being read.',
+                        context.translate('sessionDescription'),
                         style: theme.textTheme.bodySmall,
                       ),
                       const SizedBox(height: 16),
@@ -870,12 +882,12 @@ class _SettingsPageState extends State<SettingsPage> {
 
                       // Target selection
                       Text(
-                        'Inventory Target',
+                        context.translate('inventoryTarget'),
                         style: theme.textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Determines how tags are inventoried in multiple reads.',
+                        context.translate('inventoryTargetDescription'),
                         style: theme.textTheme.bodySmall,
                       ),
                       const SizedBox(height: 16),
@@ -981,12 +993,12 @@ class _SettingsPageState extends State<SettingsPage> {
 
                       // Inventory mode
                       Text(
-                        'Inventory Mode',
+                        context.translate('inventoryMode'),
                         style: theme.textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Power saving mode increases battery life, Fast mode gives better read rates.',
+                        context.translate('inventoryModeDescription'),
                         style: theme.textTheme.bodySmall,
                       ),
                       const SizedBox(height: 16),
@@ -1032,14 +1044,14 @@ class _SettingsPageState extends State<SettingsPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Include TID in Inventory',
+                                context.translate('includeTidInventory'),
                                 style: theme.textTheme.titleMedium,
                               ),
                               const SizedBox(height: 4),
                               SizedBox(
                                 width: MediaQuery.of(context).size.width * 0.6,
                                 child: Text(
-                                  'When enabled, TID is read during inventory (slower but provides unique IDs)',
+                                  context.translate('tidInventoryDescription'),
                                   style: theme.textTheme.bodySmall,
                                 ),
                               ),
@@ -1076,7 +1088,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     SizedBox(width: 8),
                     Text(
-                      'APP SETTINGS',
+                      context.translate('appSettings'),
                       style: theme.textTheme.titleMedium!.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.bold,
@@ -1088,7 +1100,7 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 16),
 
               // Sound Settings
-              _buildSectionTitle(context, 'Sound Settings'),
+              _buildSectionTitle(context, context.translate('soundSettings')),
               Card(
                 margin: const EdgeInsets.only(bottom: 16),
                 child: Padding(
@@ -1114,7 +1126,9 @@ class _SettingsPageState extends State<SettingsPage> {
                               }
                               ToastService.showSuccess(
                                 context,
-                                "Sounds ${value ? 'enabled' : 'disabled'}",
+                                context.translate(
+                                  value ? 'soundsEnabled' : 'soundsDisabled',
+                                ),
                               );
                             },
                           ),
@@ -1122,7 +1136,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'When enabled, the app will play sounds for tag scans, successful operations, and errors.',
+                        context.translate('soundsDescription'),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 16),
@@ -1194,7 +1208,14 @@ class _SettingsPageState extends State<SettingsPage> {
                                     );
                                     ToastService.showSuccess(
                                       context,
-                                      'Language changed to English',
+                                      context.translate(
+                                        'languageChanged',
+                                        args: {
+                                          'language': context.translate(
+                                            'english',
+                                          ),
+                                        },
+                                      ),
                                     );
                                   }
                                 },
@@ -1209,7 +1230,10 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
 
               // Advanced settings
-              _buildSectionTitle(context, 'Advanced Settings'),
+              _buildSectionTitle(
+                context,
+                context.translate('advancedSettings'),
+              ),
               Card(
                 margin: const EdgeInsets.only(bottom: 16),
                 child: Column(
@@ -1251,7 +1275,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
 
               // API Integration
-              _buildSectionTitle(context, 'API Integration'),
+              _buildSectionTitle(context, context.translate('apiIntegration')),
               Card(
                 margin: const EdgeInsets.only(bottom: 16),
                 child: Padding(
@@ -1260,14 +1284,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Action Endpoint Settings',
+                        context.translate('actionEndpointSettings'),
                         style: theme.textTheme.titleMedium,
                       ),
                       const SizedBox(height: 16),
                       TextField(
                         controller: _actionEndpointController,
                         decoration: InputDecoration(
-                          labelText: 'Action Endpoint URL',
+                          labelText: context.translate('actionEndpointUrl'),
                           hintText: 'https://example.com/api/actions',
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
@@ -1280,8 +1304,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       TextField(
                         controller: _actionKeyController,
                         decoration: InputDecoration(
-                          labelText: 'Action Key',
-                          hintText: 'Enter authorization key',
+                          labelText: context.translate('actionKey'),
+                          hintText: context.translate('enterAuthKey'),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -1575,43 +1599,55 @@ class _SettingsPageState extends State<SettingsPage> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      InfoRow(label: 'Model', value: readerInfo.model),
                       InfoRow(
-                        label: 'Serial Number',
+                        label: context.translate('model'),
+                        value: readerInfo.model,
+                      ),
+                      InfoRow(
+                        label: context.translate('serialNumber'),
                         value: readerInfo.serialNumber,
                       ),
                       InfoRow(
-                        label: 'Firmware Version',
+                        label: context.translate('firmwareVersion'),
                         value: readerInfo.firmwareVersion,
                       ),
-                      InfoRow(label: 'Protocol', value: readerInfo.protocol),
                       InfoRow(
-                        label: 'Frequency Range',
+                        label: context.translate('protocol'),
+                        value: readerInfo.protocol,
+                      ),
+                      InfoRow(
+                        label: context.translate('frequencyRange'),
                         value: readerInfo.frequencyRange,
                       ),
-                      InfoRow(label: 'Max Power', value: readerInfo.maxPower),
                       InfoRow(
-                        label: 'Current Power',
+                        label: context.translate('maxPower'),
+                        value: readerInfo.maxPower,
+                      ),
+                      InfoRow(
+                        label: context.translate('currentPower'),
                         value: readerInfo.currentPower,
                       ),
                       InfoRow(
-                        label: 'Temperature',
+                        label: context.translate('temperature'),
                         value: readerInfo.temperature,
                       ),
-                      InfoRow(label: 'Interface', value: readerInfo.interface),
                       InfoRow(
-                        label: 'API Version',
+                        label: context.translate('interface'),
+                        value: readerInfo.interface,
+                      ),
+                      InfoRow(
+                        label: context.translate('apiVersion'),
                         value: readerInfo.apiVersion,
                       ),
                       InfoRow(
-                        label: 'App Version',
+                        label: context.translate('appVersion'),
                         value: readerInfo.appVersion,
                       ),
                       InfoRow(
-                        label: 'Status',
+                        label: context.translate('status'),
                         value: readerInfo.connected
-                            ? 'Connected'
-                            : 'Disconnected',
+                            ? context.translate('connected')
+                            : context.translate('disconnected'),
                       ),
                     ],
                   ),

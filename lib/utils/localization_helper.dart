@@ -46,6 +46,66 @@ extension BuildContextExt on BuildContext {
         'retryFailed': 'Coba Lagi yang Gagal',
         'noFailedTags': 'Tidak ada tag yang gagal untuk dicoba lagi',
 
+        // New translations
+        'powerInfo':
+            'Daya lebih tinggi memberikan jangkauan baca yang lebih baik tetapi mengonsumsi lebih banyak baterai.',
+        'regionInfo':
+            'Silakan pilih wilayah yang sesuai dengan lokasi Anda saat ini untuk mematuhi peraturan lokal.',
+        'frequencyPointSet': 'Frekuensi disetel ke {frequency} MHz',
+        'noFrequencyPoints':
+            'Tidak ada titik frekuensi tersedia untuk wilayah ini.',
+        'frequencyPointInfo':
+            'Pilih titik frekuensi tertentu untuk pembaca RFID Anda.',
+        'rfLinkInfo':
+            'Mode tautan RF memengaruhi kecepatan dan keandalan komunikasi.',
+        'baudRateSet': 'Baud rate disetel ke {rate} bps',
+        'baudRateInfo':
+            'Kecepatan baudrate yang lebih tinggi memungkinkan transfer data yang lebih cepat tetapi mungkin kurang stabil.',
+        'sessionDescription':
+            'Mengontrol berapa lama tag "mengingat" telah dibaca.',
+        'inventoryTarget': 'Target Inventaris',
+        'inventoryTargetDescription':
+            'Menentukan bagaimana tag diinventarisasi dalam beberapa pembacaan.',
+        'inventoryMode': 'Mode Inventaris',
+        'inventoryModeDescription':
+            'Pilih mode yang mengutamakan kecepatan atau hemat daya.',
+        'includeTidInventory': 'Sertakan TID dalam Inventaris',
+        'tidInventoryDescription':
+            'Jika diaktifkan, TID dibaca selama inventarisasi (lebih lambat tetapi memberikan ID unik)',
+        'appSettings': 'PENGATURAN APLIKASI',
+        'soundsEnabled': 'Suara diaktifkan',
+        'soundsDisabled': 'Suara dinonaktifkan',
+        'soundsDescription':
+            'Bila diaktifkan, aplikasi akan memainkan suara untuk pemindaian tag, operasi yang berhasil, dan kesalahan.',
+        'soundSettings': 'Pengaturan Suara',
+        'advancedSettings': 'Pengaturan Lanjutan',
+        'apiIntegration': 'Integrasi API',
+        'actionEndpointSettings': 'Pengaturan Endpoint Aksi',
+        'actionEndpointUrl': 'URL Endpoint Aksi',
+        'actionKey': 'Kunci Aksi',
+        'enterAuthKey': 'Masukkan kunci otorisasi',
+        'model': 'Model',
+        'serialNumber': 'Nomor Seri',
+        'firmwareVersion': 'Versi Firmware',
+        'protocol': 'Protokol',
+        'frequencyRange': 'Rentang Frekuensi',
+        'maxPower': 'Daya Maksimum',
+        'currentPower': 'Daya Saat Ini',
+        'temperature': 'Suhu',
+        'interface': 'Antarmuka',
+        'apiVersion': 'Versi API',
+        'appVersion': 'Versi Aplikasi',
+        'status': 'Status',
+        'connected': 'Terhubung',
+        'disconnected': 'Terputus',
+        'languageChanged': 'Bahasa diubah ke {language}',
+        'transmitPower': 'Daya Transmisi',
+        'frequencyRegion': 'Wilayah Frekuensi',
+        'frequencyPoint': 'Titik Frekuensi',
+        'rfLinkMode': 'Mode Tautan RF',
+        'baudRateTitle': 'Baudrate',
+        'protocolSettings': 'Pengaturan Protokol',
+
         // Settings Page
         'powerSetting': '{power} dBm',
         'applyPowerSetting': 'Terapkan Pengaturan Daya',
@@ -171,6 +231,64 @@ extension BuildContextExt on BuildContext {
             'Send {count} tags as {action} to warehouse system?',
         'retryFailed': 'Retry Failed',
         'noFailedTags': 'No failed tags to retry',
+
+        // New translations
+        'powerInfo':
+            'Higher power provides better read range but consumes more battery.',
+        'regionInfo':
+            'Please select the region that matches your current location to comply with local regulations.',
+        'frequencyPointSet': 'Frequency set to {frequency} MHz',
+        'noFrequencyPoints': 'No frequency points available for this region.',
+        'frequencyPointInfo':
+            'Select a specific frequency point for your RFID reader.',
+        'rfLinkInfo':
+            'RF link mode affects the speed and reliability of communication.',
+        'baudRateSet': 'Baud rate set to {rate} bps',
+        'baudRateInfo':
+            'Higher baud rates allow faster data transfer but may be less stable.',
+        'sessionDescription': 'Controls how long a tag "remembers" being read.',
+        'inventoryTarget': 'Inventory Target',
+        'inventoryTargetDescription':
+            'Determines how tags are inventoried in multiple reads.',
+        'inventoryMode': 'Inventory Mode',
+        'inventoryModeDescription':
+            'Choose mode that prioritizes speed or power saving.',
+        'includeTidInventory': 'Include TID in Inventory',
+        'tidInventoryDescription':
+            'When enabled, TID is read during inventory (slower but provides unique IDs)',
+        'appSettings': 'APP SETTINGS',
+        'soundsEnabled': 'Sounds enabled',
+        'soundsDisabled': 'Sounds disabled',
+        'soundsDescription':
+            'When enabled, the app will play sounds for tag scans, successful operations, and errors.',
+        'soundSettings': 'Sound Settings',
+        'advancedSettings': 'Advanced Settings',
+        'apiIntegration': 'API Integration',
+        'actionEndpointSettings': 'Action Endpoint Settings',
+        'actionEndpointUrl': 'Action Endpoint URL',
+        'actionKey': 'Action Key',
+        'enterAuthKey': 'Enter authorization key',
+        'model': 'Model',
+        'serialNumber': 'Serial Number',
+        'firmwareVersion': 'Firmware Version',
+        'protocol': 'Protocol',
+        'frequencyRange': 'Frequency Range',
+        'maxPower': 'Max Power',
+        'currentPower': 'Current Power',
+        'temperature': 'Temperature',
+        'interface': 'Interface',
+        'apiVersion': 'API Version',
+        'appVersion': 'App Version',
+        'status': 'Status',
+        'connected': 'Connected',
+        'disconnected': 'Disconnected',
+        'languageChanged': 'Language changed to {language}',
+        'transmitPower': 'Transmit Power',
+        'frequencyRegion': 'Frequency Region',
+        'frequencyPoint': 'Frequency Point',
+        'rfLinkMode': 'RF Link Mode',
+        'baudRateTitle': 'Baud Rate',
+        'protocolSettings': 'Protocol Settings',
 
         // Settings Page
         'powerSetting': '{power} dBm',
