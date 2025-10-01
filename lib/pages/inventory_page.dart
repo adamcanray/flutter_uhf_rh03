@@ -101,7 +101,16 @@ class _InventoryPageState extends State<InventoryPage> {
                   text: TextSpan(
                     style: Theme.of(context).textTheme.bodyMedium,
                     children: [
-                      const TextSpan(text: 'Tags: '),
+                      TextSpan(
+                        text:
+                            context
+                                .translate(
+                                  'tagCount',
+                                  args: {'count': tags.length.toString()},
+                                )
+                                .split(': ')[0] +
+                            ': ',
+                      ),
                       TextSpan(
                         text: '${tags.length}',
                         style: TextStyle(
@@ -133,14 +142,16 @@ class _InventoryPageState extends State<InventoryPage> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          isScanning ? 'Scanning for tags...' : 'No tags found',
+                          isScanning
+                              ? context.translate('scanningForTags')
+                              : context.translate('noTagsFound'),
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 8),
                         Text(
                           isScanning
-                              ? 'Bring RFID tags closer to the reader'
-                              : 'Press the scan button to begin',
+                              ? context.translate('bringTagsCloser')
+                              : context.translate('pressStartToBegin'),
                           style: Theme.of(context).textTheme.bodyMedium!
                               .copyWith(
                                 color: Theme.of(
@@ -256,7 +267,9 @@ class _InventoryPageState extends State<InventoryPage> {
               ),
             ),
           Text(
-            isScanning ? 'Scanning' : 'Idle',
+            isScanning
+                ? context.translate('scanning')
+                : context.translate('idle'),
             style: TextStyle(
               color: isScanning ? Colors.green : Colors.grey,
               fontWeight: FontWeight.bold,
@@ -287,19 +300,25 @@ class _InventoryPageState extends State<InventoryPage> {
           context: context,
           builder: (BuildContext dialogContext) {
             return AlertDialog(
-              title: const Text('Confirm Deletion'),
+              title: Text(context.translate('confirmDeletion')),
               content: Text(
-                'Remove tag with EPC: ${tag.epc.substring(0, min(tag.epc.length, 12))}...?',
+                context.translate(
+                  'removeTag',
+                  args: {
+                    'epc':
+                        '${tag.epc.substring(0, min(tag.epc.length, 12))}...',
+                  },
+                ),
               ),
               actions: <Widget>[
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Cancel'),
+                  child: Text(context.translate('cancel')),
                 ),
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: const Text(
-                    'Delete',
+                  child: Text(
+                    context.translate('delete'),
                     style: TextStyle(color: Colors.red),
                   ),
                 ),
@@ -325,8 +344,8 @@ class _InventoryPageState extends State<InventoryPage> {
                 // In a real app, you would restore the tag
                 // For now, we just inform the user it's not implemented
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Undo functionality not implemented'),
+                  SnackBar(
+                    content: Text(context.translate('undoNotImplemented')),
                   ),
                 );
               },
@@ -641,7 +660,7 @@ class _InventoryPageState extends State<InventoryPage> {
                     const SizedBox(height: 16),
 
                     // Memory bank selection
-                    const Text('Memory Bank:'),
+                    Text(context.translate('memoryBank')),
                     DropdownButtonFormField<int>(
                       value: selectedMemBank,
                       decoration: const InputDecoration(
@@ -651,11 +670,23 @@ class _InventoryPageState extends State<InventoryPage> {
                           vertical: 8,
                         ),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 0, child: Text('Reserved')),
-                        DropdownMenuItem(value: 1, child: Text('EPC')),
-                        DropdownMenuItem(value: 2, child: Text('TID')),
-                        DropdownMenuItem(value: 3, child: Text('User')),
+                      items: [
+                        DropdownMenuItem(
+                          value: 0,
+                          child: Text(context.translate('reserved')),
+                        ),
+                        DropdownMenuItem(
+                          value: 1,
+                          child: Text(context.translate('epc')),
+                        ),
+                        DropdownMenuItem(
+                          value: 2,
+                          child: Text(context.translate('tid')),
+                        ),
+                        DropdownMenuItem(
+                          value: 3,
+                          child: Text(context.translate('user')),
+                        ),
                       ],
                       onChanged: (value) {
                         setState(() {
@@ -685,7 +716,7 @@ class _InventoryPageState extends State<InventoryPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Address (word):'),
+                              Text(context.translate('addressWord')),
                               TextField(
                                 controller: addressController,
                                 keyboardType: TextInputType.number,
@@ -705,7 +736,7 @@ class _InventoryPageState extends State<InventoryPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Word Count (Auto-calculated):'),
+                              Text(context.translate('wordCountAuto')),
                               TextField(
                                 controller: wordCountController,
                                 keyboardType: TextInputType.number,
@@ -730,7 +761,7 @@ class _InventoryPageState extends State<InventoryPage> {
 
                     // Password field (visible for reserved memory or write operations)
                     if (needsPassword) ...[
-                      const Text('Password (Hex):'),
+                      Text(context.translate('passwordHex')),
                       TextField(
                         controller: passwordController,
                         decoration: const InputDecoration(
@@ -859,7 +890,11 @@ class _InventoryPageState extends State<InventoryPage> {
                       // Validate data input
                       if (data.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Data cannot be empty')),
+                          SnackBar(
+                            content: Text(
+                              context.translate('dataCannotBeEmpty'),
+                            ),
+                          ),
                         );
                         return;
                       }
@@ -919,7 +954,9 @@ class _InventoryPageState extends State<InventoryPage> {
                             await showDialog(
                               context: context,
                               builder: (context) => AlertDialog(
-                                title: const Text('Confirm Write Operation'),
+                                title: Text(
+                                  context.translate('confirmWriteOperation'),
+                                ),
                                 content: Text(
                                   'Writing to ${selectedMemBank == 0 ? 'Reserved' : 'EPC'} memory may '
                                   'permanently change tag identification. Are you sure you want to proceed?',
@@ -928,7 +965,7 @@ class _InventoryPageState extends State<InventoryPage> {
                                   TextButton(
                                     onPressed: () =>
                                         Navigator.pop(context, false),
-                                    child: const Text('Cancel'),
+                                    child: Text(context.translate('cancel')),
                                   ),
                                   FilledButton(
                                     onPressed: () =>
@@ -936,7 +973,7 @@ class _InventoryPageState extends State<InventoryPage> {
                                     style: FilledButton.styleFrom(
                                       backgroundColor: Colors.red,
                                     ),
-                                    child: const Text('Proceed'),
+                                    child: Text(context.translate('proceed')),
                                   ),
                                 ],
                               ),
@@ -979,14 +1016,14 @@ class _InventoryPageState extends State<InventoryPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Lock Tag'),
+          title: Text(context.translate('lockTag')),
           content: Text(
             'This function is not implemented yet. It would allow you to lock the tag with EPC: ${tag.epc}',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
+              child: Text(context.translate('close')),
             ),
           ],
         );
@@ -999,14 +1036,14 @@ class _InventoryPageState extends State<InventoryPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Kill Tag'),
+          title: Text(context.translate('killTag')),
           content: Text(
             'This function is not implemented yet. It would permanently disable the tag with EPC: ${tag.epc}',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
+              child: Text(context.translate('close')),
             ),
           ],
         );
@@ -1020,7 +1057,7 @@ class _InventoryPageState extends State<InventoryPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Export Tags'),
+          title: Text(context.translate('exportTags')),
           contentPadding: const EdgeInsets.symmetric(
             vertical: 8,
             horizontal: 16,
@@ -1032,7 +1069,7 @@ class _InventoryPageState extends State<InventoryPage> {
                 dense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 leading: const Icon(Icons.description, size: 20),
-                title: const Text('Export to CSV'),
+                title: Text(context.translate('exportToCsv')),
                 onTap: () async {
                   Navigator.pop(context);
                   await _exportTags(context, tags, 'csv');
@@ -1043,7 +1080,7 @@ class _InventoryPageState extends State<InventoryPage> {
                 dense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 leading: const Icon(Icons.table_chart, size: 20),
-                title: const Text('Export to Excel'),
+                title: Text(context.translate('exportToExcel')),
                 onTap: () async {
                   Navigator.pop(context);
                   await _exportTags(context, tags, 'xlsx');
@@ -1104,15 +1141,22 @@ class _InventoryPageState extends State<InventoryPage> {
       } else {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Failed to export tags')),
+            SnackBar(content: Text(context.translate('failedToExportTags'))),
           );
         }
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error exporting tags: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              context.translate(
+                'errorExportingTags',
+                args: {'error': e.toString()},
+              ),
+            ),
+          ),
+        );
       }
     }
   }
@@ -1167,21 +1211,21 @@ class _InventoryPageState extends State<InventoryPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              // New option: Check tag(s) - for single tag only
-              if (tags.length == 1)
-                ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context); // Close the dialog
-                    _showScanTagDialog(context, tags.first);
-                  },
-                  icon: const Icon(Icons.search, color: Colors.blue),
-                  label: const Text('Check Tag Status'),
-                  style: ElevatedButton.styleFrom(
-                    foregroundColor: Colors.blue,
-                    minimumSize: const Size(double.infinity, 36),
-                  ),
-                ),
+              // const SizedBox(height: 12),
+              // // New option: Check tag(s) - for single tag only
+              // if (tags.length == 1)
+              //   ElevatedButton.icon(
+              //     onPressed: () {
+              //       Navigator.pop(context); // Close the dialog
+              //       _showScanTagDialog(context, tags.first);
+              //     },
+              //     icon: const Icon(Icons.search, color: Colors.blue),
+              //     label: const Text('Check Tag Status'),
+              //     style: ElevatedButton.styleFrom(
+              //       foregroundColor: Colors.blue,
+              //       minimumSize: const Size(double.infinity, 36),
+              //     ),
+              //   ),
             ],
           ),
           actions: [

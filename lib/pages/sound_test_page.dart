@@ -7,7 +7,7 @@ class SoundTestPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sound Test')),
+      appBar: AppBar(title: Text(context.translate('soundTestTitle'))),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -23,10 +23,13 @@ class SoundTestPage extends StatelessWidget {
                 ElevatedButton.icon(
                   onPressed: () {
                     SoundService.getInstance().playBeep();
-                    ToastService.showSuccess(context, 'Beep sound played');
+                    ToastService.showSuccess(
+                      context,
+                      context.translate('beepSoundPlayed'),
+                    );
                   },
                   icon: const Icon(Icons.adjust),
-                  label: const Text('Beep'),
+                  label: Text(context.translate('beep')),
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       vertical: 16,
@@ -37,10 +40,13 @@ class SoundTestPage extends StatelessWidget {
                 ElevatedButton.icon(
                   onPressed: () {
                     SoundService.getInstance().playSuccess();
-                    ToastService.showSuccess(context, 'Success sound played');
+                    ToastService.showSuccess(
+                      context,
+                      context.translate('successSoundPlayed'),
+                    );
                   },
                   icon: const Icon(Icons.check_circle),
-                  label: const Text('Success'),
+                  label: Text(context.translate('success')),
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       vertical: 16,
@@ -54,10 +60,13 @@ class SoundTestPage extends StatelessWidget {
             ElevatedButton.icon(
               onPressed: () {
                 SoundService.getInstance().playError();
-                ToastService.showError(context, 'Error sound played');
+                ToastService.showError(
+                  context,
+                  context.translate('errorSoundPlayed'),
+                );
               },
               icon: const Icon(Icons.error),
-              label: const Text('Error'),
+              label: Text(context.translate('error')),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   vertical: 16,

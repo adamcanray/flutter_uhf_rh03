@@ -316,7 +316,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
       // Validate endpoint if it's not empty
       if (endpoint.isNotEmpty && !Uri.parse(endpoint).isAbsolute) {
-        ToastService.showError(context, "Please enter a valid URL");
+        ToastService.showError(context, context.translate('enterValidUrl'));
         return;
       }
 
@@ -331,10 +331,13 @@ class _SettingsPageState extends State<SettingsPage> {
       // Save updated settings
       await settingsService.saveDeviceSettings(settings);
 
-      ToastService.showSuccess(context, "API settings saved");
+      ToastService.showSuccess(context, context.translate('apiSettingsSaved'));
     } catch (e) {
       debugPrint('Error saving API settings: $e');
-      ToastService.showError(context, "Failed to save API settings");
+      ToastService.showError(
+        context,
+        context.translate('failedToSaveApiSettings'),
+      );
     }
   }
 
@@ -348,7 +351,13 @@ class _SettingsPageState extends State<SettingsPage> {
           setState(() {
             _currentPower = state.power.toDouble();
           });
-          ToastService.showSuccess(context, "Power set to ${state.power} dBm");
+          ToastService.showSuccess(
+            context,
+            context.translate(
+              'powerSetTo',
+              args: {'power': state.power.toString()},
+            ),
+          );
         } else if (state is ReaderFailedState) {
           ToastService.showError(context, state.message);
         }
@@ -383,7 +392,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     SizedBox(width: 8),
                     Text(
-                      'DEVICE SETTINGS',
+                      context.translate('readerSettings').toUpperCase(),
                       style: theme.textTheme.titleMedium!.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.bold,
@@ -439,7 +448,12 @@ class _SettingsPageState extends State<SettingsPage> {
                         ) {
                           return DropdownMenuItem<int>(
                             value: power,
-                            child: Text('$power dBm'),
+                            child: Text(
+                              context.translate(
+                                'powerSetting',
+                                args: {'power': power.toString()},
+                              ),
+                            ),
                           );
                         }).toList(),
                       ),
@@ -465,14 +479,14 @@ class _SettingsPageState extends State<SettingsPage> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.save, size: 18),
-                            SizedBox(width: 8),
-                            Text('Apply Power Setting'),
+                            const Icon(Icons.save, size: 18),
+                            const SizedBox(width: 8),
+                            Text(context.translate('applyPowerSetting')),
                           ],
                         ),
                       ),
@@ -696,7 +710,12 @@ class _SettingsPageState extends State<SettingsPage> {
                         items: [0, 1, 2, 3].map((mode) {
                           return DropdownMenuItem<int>(
                             value: mode,
-                            child: Text('Mode $mode'),
+                            child: Text(
+                              context.translate(
+                                'sessionMode',
+                                args: {'mode': mode.toString()},
+                              ),
+                            ),
                           );
                         }).toList(),
                       ),
@@ -763,7 +782,12 @@ class _SettingsPageState extends State<SettingsPage> {
                         items: _baudRateOptions.map((rate) {
                           return DropdownMenuItem<int>(
                             value: rate,
-                            child: Text('$rate bps'),
+                            child: Text(
+                              context.translate(
+                                'baudRate',
+                                args: {'rate': rate.toString()},
+                              ),
+                            ),
                           );
                         }).toList(),
                       ),
@@ -792,7 +816,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Session selection
-                      Text('Session', style: theme.textTheme.titleMedium),
+                      Text(
+                        context.translate('session'),
+                        style: theme.textTheme.titleMedium,
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         'Controls how long a tag "remembers" being read.',
@@ -858,7 +885,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         children: [
                           Expanded(
                             child: RadioListTile<int>(
-                              title: const Text('Dynamic (A→B)'),
+                              title: Text(context.translate('dynamicAToB')),
                               value: 0,
                               groupValue: _inventoryTarget,
                               onChanged: (value) {
@@ -872,7 +899,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                           Expanded(
                             child: RadioListTile<int>(
-                              title: const Text('Static Target'),
+                              title: Text(context.translate('staticTarget')),
                               value: 1,
                               groupValue: _inventoryTarget,
                               onChanged: (value) {
@@ -892,7 +919,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           children: [
                             Expanded(
                               child: RadioListTile<int>(
-                                title: const Text('A→B'),
+                                title: Text(context.translate('targetAtoB')),
                                 value: 0,
                                 groupValue: _targetFlag,
                                 onChanged: (value) {
@@ -905,7 +932,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                             Expanded(
                               child: RadioListTile<int>(
-                                title: const Text('B→A'),
+                                title: Text(context.translate('targetBtoA')),
                                 value: 1,
                                 groupValue: _targetFlag,
                                 onChanged: (value) {
@@ -923,7 +950,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           children: [
                             Expanded(
                               child: RadioListTile<int>(
-                                title: const Text('Target A'),
+                                title: Text(context.translate('targetA')),
                                 value: 0,
                                 groupValue: _targetFlag,
                                 onChanged: (value) {
@@ -936,7 +963,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                             Expanded(
                               child: RadioListTile<int>(
-                                title: const Text('Target B'),
+                                title: Text(context.translate('targetB')),
                                 value: 1,
                                 groupValue: _targetFlag,
                                 onChanged: (value) {
@@ -968,7 +995,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         children: [
                           Expanded(
                             child: RadioListTile<int>(
-                              title: const Text('Power Saving'),
+                              title: Text(context.translate('powerSaving')),
                               value: 0,
                               groupValue: _inventoryMode,
                               onChanged: (value) {
@@ -981,7 +1008,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                           Expanded(
                             child: RadioListTile<int>(
-                              title: const Text('Fast'),
+                              title: Text(context.translate('fast')),
                               value: 1,
                               groupValue: _inventoryMode,
                               onChanged: (value) {
@@ -1072,7 +1099,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Enable Sounds'),
+                          Text(context.translate('enableSounds')),
                           Switch(
                             value: _isSoundEnabled,
                             onChanged: (value) {
@@ -1111,7 +1138,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               }
                             : null,
                         icon: const Icon(Icons.music_note),
-                        label: const Text('Test Sounds'),
+                        label: Text(context.translate('testSounds')),
                       ),
                       // Remove duplicate button
                     ],
@@ -1189,7 +1216,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   children: [
                     ListTile(
                       leading: const Icon(Icons.refresh),
-                      title: const Text('Get Reader Temperature'),
+                      title: Text(context.translate('getReaderTemperature')),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         _showTemperatureDialog(context);
@@ -1198,7 +1225,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.devices),
-                      title: const Text('Reader Information'),
+                      title: Text(context.translate('readerInformation')),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         // TODO: Implement reader info dialog
@@ -1208,7 +1235,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.volume_up),
-                      title: const Text('Sound Test'),
+                      title: Text(context.translate('soundTest')),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         Navigator.push(
@@ -1268,7 +1295,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         child: ElevatedButton.icon(
                           onPressed: _saveApiSettings,
                           icon: const Icon(Icons.save),
-                          label: const Text('Save API Settings'),
+                          label: Text(context.translate('saveApiSettings')),
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 12),
                           ),
@@ -1311,19 +1338,19 @@ class _SettingsPageState extends State<SettingsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'EL-UHF-RH03 Reader',
+                    context.translate('deviceName'),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Connected via USB',
+                    context.translate('connectedViaUsb'),
                     style: Theme.of(
                       context,
                     ).textTheme.bodyMedium!.copyWith(color: Colors.green),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Firmware: v1.0.0',
+                    context.translate('firmware'),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -1389,9 +1416,9 @@ class _SettingsPageState extends State<SettingsPage> {
           future: _readerCubit.getTemperature(),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const AlertDialog(
-                title: Text('Reader Temperature'),
-                content: Center(
+              return AlertDialog(
+                title: Text(context.translate('readerTemperature')),
+                content: const Center(
                   heightFactor: 2,
                   child: CircularProgressIndicator(),
                 ),
@@ -1400,12 +1427,17 @@ class _SettingsPageState extends State<SettingsPage> {
 
             if (snapshot.hasError) {
               return AlertDialog(
-                title: const Text('Error'),
-                content: Text('Failed to get temperature: ${snapshot.error}'),
+                title: Text(context.translate('error')),
+                content: Text(
+                  context.translate(
+                    'failedGetTemperature',
+                    args: {'error': snapshot.error.toString()},
+                  ),
+                ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Close'),
+                    child: Text(context.translate('close')),
                   ),
                 ],
               );
@@ -1413,7 +1445,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
             final temperature = snapshot.data ?? 0;
             return AlertDialog(
-              title: const Text('Reader Temperature'),
+              title: Text(context.translate('readerTemperature')),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1505,7 +1537,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     // Refresh temperature reading
                     _showTemperatureDialog(context);
                   },
-                  child: const Text('Refresh'),
+                  child: Text(context.translate('refresh')),
                 ),
               ],
             );
@@ -1537,7 +1569,7 @@ class _SettingsPageState extends State<SettingsPage> {
             context: context,
             builder: (context) {
               return AlertDialog(
-                title: const Text('Reader Information'),
+                title: Text(context.translate('readerInformation')),
                 content: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1600,8 +1632,13 @@ class _SettingsPageState extends State<SettingsPage> {
             context: context,
             builder: (context) {
               return AlertDialog(
-                title: const Text('Error'),
-                content: Text('Failed to get reader information: $error'),
+                title: Text(context.translate('error')),
+                content: Text(
+                  context.translate(
+                    'failedGetReaderInfo',
+                    args: {'error': error.toString()},
+                  ),
+                ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),

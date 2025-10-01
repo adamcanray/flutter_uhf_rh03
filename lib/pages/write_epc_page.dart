@@ -103,7 +103,12 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
         // Debug the number of lines
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Raw CSV lines: ${lines.length}"),
+            content: Text(
+              context.translate(
+                'rawCsvLines',
+                args: {'count': lines.length.toString()},
+              ),
+            ),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -117,7 +122,12 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
         // Debug the parsed table
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Parsed CSV rows: ${csvTable.length}"),
+            content: Text(
+              context.translate(
+                'parsedCsvRows',
+                args: {'count': csvTable.length.toString()},
+              ),
+            ),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -126,7 +136,7 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
         if (csvTable.length < 2) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text("CSV needs at least a header and one data row"),
+              content: Text(context.translate('csvNeedsHeaderAndRow')),
               duration: const Duration(seconds: 2),
             ),
           );
@@ -255,7 +265,12 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
         // Show the total number of EPCs found
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Total EPCs found: ${newEpcs.length}"),
+            content: Text(
+              context.translate(
+                'totalEpcsFound',
+                args: {'count': newEpcs.length.toString()},
+              ),
+            ),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -308,7 +323,10 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
         }
       }
     } catch (e) {
-      ToastService.showError(context, "Error importing CSV: $e");
+      ToastService.showError(
+        context,
+        context.translate('errorImportingCsv', args: {'error': e.toString()}),
+      );
     }
   }
 
@@ -341,9 +359,15 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
       // Open the file
       OpenFile.open(path);
 
-      ToastService.showSuccess(context, "CSV exported successfully");
+      ToastService.showSuccess(
+        context,
+        context.translate('csvExportedSuccessfully'),
+      );
     } catch (e) {
-      ToastService.showError(context, "Error exporting CSV: $e");
+      ToastService.showError(
+        context,
+        context.translate('errorExportingCsv', args: {'error': e.toString()}),
+      );
     }
   }
 
@@ -414,12 +438,15 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
       // Open the file
       OpenFile.open(path);
 
-      ToastService.showSuccess(
-        context,
-        "Sample CSV template created. Use this format to import new EPCs.",
-      );
+      ToastService.showSuccess(context, context.translate('sampleCsvCreated'));
     } catch (e) {
-      ToastService.showError(context, "Error creating sample CSV: $e");
+      ToastService.showError(
+        context,
+        context.translate(
+          'errorCreatingSampleCsv',
+          args: {'error': e.toString()},
+        ),
+      );
     }
   }
 
@@ -456,7 +483,15 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
       // Show progress
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Writing tag ${i + 1} of ${tagPairs.length}...'),
+          content: Text(
+            context.translate(
+              'writingTagProgress',
+              args: {
+                'current': (i + 1).toString(),
+                'total': tagPairs.length.toString(),
+              },
+            ),
+          ),
           duration: const Duration(milliseconds: 500),
         ),
       );
@@ -773,7 +808,9 @@ class _WriteEpcPageState extends State<WriteEpcPage> {
                     onPressed: isWriting ? null : _bulkWrite,
                     icon: Icon(isWriting ? Icons.hourglass_empty : Icons.edit),
                     label: Text(
-                      isWriting ? 'Writing...' : context.translate('bulkWrite'),
+                      isWriting
+                          ? context.translate('writing')
+                          : context.translate('bulkWrite'),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Theme.of(context).colorScheme.primary,
