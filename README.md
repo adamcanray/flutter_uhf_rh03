@@ -1,6 +1,6 @@
-# flutter_uhf_rh03
+# Gudangin
 
-A Flutter application for interacting with the EL-UHF-RH03 RFID reader hardware.
+A Flutter application for warehouse inventory management using the EL-UHF-RH03 RFID reader hardware.
 
 ## Enhanced Features
 

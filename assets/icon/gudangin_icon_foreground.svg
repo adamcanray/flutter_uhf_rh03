@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Warehouse/Box Icon -->
+  <path d="M133 193L256 133L379 193V379H133V193Z" fill="#FFFFFF" stroke="#1B5E20" stroke-width="12"/>
+  
+  <!-- RFID Wave Symbol -->
+  <path d="M166 256C166 207.4 205.4 168 254 168C302.6 168 342 207.4 342 256" stroke="#1B5E20" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M186 256C186 218.5 216.5 188 254 188C291.5 188 322 218.5 322 256" stroke="#1B5E20" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M206 256C206 229.5 227.5 208 254 208C280.5 208 302 229.5 302 256" stroke="#1B5E20" stroke-width="14" stroke-linecap="round" fill="none"/>
+  
+  <!-- Tag in Center -->
+  <rect x="234" y="256" width="40" height="60" rx="5" fill="#1B5E20"/>
+  <rect x="242" y="270" width="24" height="4" fill="#FFFFFF"/>
+  <rect x="242" y="280" width="24" height="4" fill="#FFFFFF"/>
+  <rect x="242" y="290" width="24" height="4" fill="#FFFFFF"/>
+  
+  <!-- Gudangin text -->
+  <path d="M180 341H332" stroke="#1B5E20" stroke-width="14" stroke-linecap="round"/>
+  <path d="M186 359H326" stroke="#1B5E20" stroke-width="10" stroke-linecap="round"/>
+</svg>

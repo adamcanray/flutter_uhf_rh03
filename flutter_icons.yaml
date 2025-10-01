@@ -1,0 +1,7 @@
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "android/app/src/main/res/drawable/gudangin_icon.xml"
+  adaptive_icon_background: "#4CAF50"
+  adaptive_icon_foreground: "android/app/src/main/res/drawable/ic_launcher_foreground.xml"
+  remove_alpha_ios: true

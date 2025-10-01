@@ -309,7 +309,7 @@ class ReaderRH03 {
   final String pigeonVar_messageChannelSuffix;
 
   Future<bool> init() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.init$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.init$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -337,7 +337,7 @@ class ReaderRH03 {
   }
 
   Future<bool> dispose() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.dispose$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.dispose$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -365,7 +365,7 @@ class ReaderRH03 {
   }
 
   Future<bool?> startInventory() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.startInventory$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.startInventory$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -388,7 +388,7 @@ class ReaderRH03 {
   }
 
   Future<bool?> stopInventory() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.stopInventory$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.stopInventory$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -411,7 +411,7 @@ class ReaderRH03 {
   }
 
   Future<InventoryResult?> singleTagInventory() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.singleTagInventory$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.singleTagInventory$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -434,7 +434,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setInventoryTid(bool flag) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setInventoryTid$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setInventoryTid$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -462,7 +462,7 @@ class ReaderRH03 {
   }
 
   Future<bool> getInventoryTidModel() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getInventoryTidModel$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.getInventoryTidModel$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -490,7 +490,7 @@ class ReaderRH03 {
   }
 
   Future<int?> getPower() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getPower$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.getPower$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -513,7 +513,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setPower(int power) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setPower$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setPower$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -541,7 +541,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setIsMoreTag(bool moreTag) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setIsMoreTag$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setIsMoreTag$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -569,7 +569,7 @@ class ReaderRH03 {
   }
 
   Future<VersionInfo?> getVersions() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getVersions$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.getVersions$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -592,7 +592,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setSession(int session) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setSession$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setSession$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -620,7 +620,7 @@ class ReaderRH03 {
   }
 
   Future<int?> getSession() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getSession$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.getSession$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -643,7 +643,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setDynamicTarget(int value) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setDynamicTarget$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setDynamicTarget$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -671,7 +671,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setStaticTarget(int value) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setStaticTarget$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setStaticTarget$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -699,7 +699,7 @@ class ReaderRH03 {
   }
 
   Future<List<int>?> getTarget() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getTarget$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.getTarget$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -722,7 +722,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setInventoryMode(int mode) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setInventoryMode$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setInventoryMode$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -750,7 +750,7 @@ class ReaderRH03 {
   }
 
   Future<int?> getFrequencyRegion() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getFrequencyRegion$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.getFrequencyRegion$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -773,7 +773,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setFrequencyRegion(int region) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setFrequencyRegion$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setFrequencyRegion$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -801,7 +801,7 @@ class ReaderRH03 {
   }
 
   Future<int?> getTemperature() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getTemperature$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.getTemperature$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -824,7 +824,7 @@ class ReaderRH03 {
   }
 
   Future<TagMemoryResult> read(String password, int memBank, int address, int wordCount, String? targetEpc) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.read$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.read$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -852,7 +852,7 @@ class ReaderRH03 {
   }
 
   Future<bool> write(String password, int memBank, int address, int wordCount, String data, String? targetEpc) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.write$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.write$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -880,7 +880,7 @@ class ReaderRH03 {
   }
 
   Future<bool> lock(String password, int memBank, int lockAction, String? targetEpc) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.lock$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.lock$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -908,7 +908,7 @@ class ReaderRH03 {
   }
 
   Future<bool> kill(String password, String? targetEpc) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.kill$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.kill$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -936,7 +936,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setBaudRate(int baudRate) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setBaudRate$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setBaudRate$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -964,7 +964,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setFrequencyPoint(int point) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setFrequencyPoint$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setFrequencyPoint$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -992,7 +992,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setRFLink(int mode) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setRFLink$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setRFLink$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1020,7 +1020,7 @@ class ReaderRH03 {
   }
 
   Future<String?> getModuleType() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.getModuleType$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.getModuleType$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1043,7 +1043,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setModuleType(String moduleType) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setModuleType$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setModuleType$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1071,7 +1071,7 @@ class ReaderRH03 {
   }
 
   Future<bool> setGB(bool enable) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.flutter_uhf_rh03.ReaderRH03.setGB$pigeonVar_messageChannelSuffix';
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.gudangin.ReaderRH03.setGB$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,

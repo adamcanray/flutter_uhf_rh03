@@ -2,7 +2,7 @@
     <!-- Permission for audio playback -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="flutter_uhf_rh03"
+        android:label="Gudangin"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -9,7 +9,7 @@ extension BuildContextExt on BuildContext {
     // Basic translation dictionary
     const Map<String, Map<String, String>> translations = {
       'id': {
-        'appTitle': 'EL-UHF-RH03 Reader',
+        'appTitle': 'Gudangin',
         'exportTags': 'Ekspor tag',
         'bulkWriteEPCs': 'Tulis EPC Massal',
         'readerSettings': 'Pengaturan Pembaca',
@@ -166,7 +166,7 @@ extension BuildContextExt on BuildContext {
         'tagCount': 'Tag: {count}',
         'scanning': 'Memindai',
         'idle': 'Siaga',
-        'deviceName': 'Pembaca EL-UHF-RH03',
+        'deviceName': 'Gudangin RFID Reader',
         'connectedViaUsb': 'Terhubung melalui USB',
         'firmware': 'Firmware: v1.0.0',
         'scanningForTags': 'Memindai tag...',
@@ -195,7 +195,7 @@ extension BuildContextExt on BuildContext {
             'Templat CSV contoh dibuat. Gunakan format ini untuk mengimpor EPC baru.',
       },
       'en': {
-        'appTitle': 'EL-UHF-RH03 Reader',
+        'appTitle': 'Gudangin',
         'exportTags': 'Export tags',
         'bulkWriteEPCs': 'Bulk Write EPCs',
         'readerSettings': 'Reader settings',
@@ -350,7 +350,7 @@ extension BuildContextExt on BuildContext {
         'tagCount': 'Tags: {count}',
         'scanning': 'Scanning',
         'idle': 'Idle',
-        'deviceName': 'EL-UHF-RH03 Reader',
+        'deviceName': 'Gudangin RFID Reader',
         'connectedViaUsb': 'Connected via USB',
         'firmware': 'Firmware: v1.0.0',
         'scanningForTags': 'Scanning for tags...',

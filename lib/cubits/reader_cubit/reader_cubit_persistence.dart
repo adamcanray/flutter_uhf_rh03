@@ -1,6 +1,6 @@
 // Extension for ReaderCubit to add persistence capabilities
 import 'dart:developer';
-import 'package:flutter_uhf_rh03/services/settings_storage_service.dart';
+import 'package:gudangin/services/settings_storage_service.dart';
 import '../reader_cubit/reader_cubit.dart';
 
 // We can't use extension methods to call emit or access private fields directly

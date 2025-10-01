@@ -8,8 +8,12 @@ import 'package:pigeon/pigeon.dart';
     javaOptions: JavaOptions(
       package: 'io.flutter.plugins',
       className: 'Reader',
+      copyrightHeader: [
+        '// Copyright 2023 The Flutter Authors. All rights reserved.',
+      ],
+      useGeneratedAnnotation: false,
     ),
-    dartPackageName: 'flutter_uhf_rh03',
+    dartPackageName: 'gudangin',
   ),
 )
 // Inventory result class - returned for each tag found during inventory
